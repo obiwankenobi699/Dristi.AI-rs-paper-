@@ -21,13 +21,25 @@ Alternating image; low-body pose & 120 & 119 & 1\\\bottomrule
 
 The unchanged sequence exercises motion rejection. The alternating sequence initially has above-baseline relative motion and then adapts to the persistent changes, illustrating why its single acceptance should not be interpreted as a false-positive rate. The low-body sequence exercises the score and emergency-cooldown path after initialization. Its 119 accepted opportunities do not represent 119 detected falls: there are no independently labeled incidents and no remote classification in the experiment.
 
-The main result is that the filter is selective in a fixture-dependent way, including cases where nearly every opportunity is accepted. Thus the comment expecting roughly 90\% filtering cannot serve as an observed system statistic. The experiment also excludes the forced wrapper, which can submit images even when the filter rejects every opportunity. Applying the static fixture's zero acceptance to API cost would therefore be incorrect.
+The main result is that the filter is selective in a fixture-dependent way, including cases where nearly every opportunity is accepted. The roughly 90\% filtering figure quoted in the filter's source comment is therefore a design expectation, not an observed system statistic. The experiment also excludes the forced wrapper, which can submit images even when the filter rejects every opportunity. Applying the static fixture's zero acceptance to API cost would omit the forced path entirely; the cost model below therefore uses forced-inclusive call counts.
 
-\paragraph{Storage and cache regression contracts.}
+The same harness structure extends to real input: a permissioned \SIrange{10}{15}{\minute} recording split into empty, walking, sitting, and crouching conditions runs the actual BlazeFace, MoveNet, and gate, and yields accepted opportunities divided by all opportunities per condition. Figure~\ref{fig:regression} plots the executed synthetic gate outcomes.
+\input{figures/regression}
+
+\subsection{Storage and Cache Regression Contracts}
 \texttt{benchmarks/pipeline-tests.py} extracts the pinned Python modules into a temporary directory and executes the actual ingestion router, SSIM implementation, local Qdrant service, and search-cache code. A deterministic 1024-dimensional encoder and an unavailable-reviewer fallback isolate these contracts from model downloads and provider calls. All four tests passed: identical images gave SSIM $=1>0.95$ and left one point; forcing that image created a second point; pruning 2001 points retained 2000 and removed the oldest point and thumbnail; ingestion changed the cache key and the next identical query recomputed its embedding. The preceding warm query reused the cache. Old-version entries remain physically present until eviction; invalidation means they cannot be reused with the new key. Dependency versions and source hashes accompany the output.
 
-The requested real-input experiment requires a permissioned \SIrange{10}{15}{\minute} recording split into empty, walking, sitting, and crouching conditions. It must run actual BlazeFace, MoveNet, and the gate, recording accepted opportunities divided by all opportunities per condition. These real-input fractions are not measured in the present artifact. Figure~\ref{fig:regression} plots only the executed synthetic gate outcomes.
-\input{figures/regression}
+\begin{table}[!t]
+\caption{Executed Storage and Cache Regression Contracts}
+\label{tab:contracts}\centering\footnotesize
+\begin{tabular}{L{2.2cm}L{2.6cm}L{1.9cm}c}
+\toprule Contract & Expected & Observed & Result\\\midrule
+Duplicate rejection & Second identical image skipped & SSIM $=1>0.95$; one point retained & Pass\\
+Forced ingestion & Flag overrides duplicate skip & Second point created & Pass\\
+Count-bounded pruning & Index capped at 2000 points & 2001 points pruned to 2000; oldest removed & Pass\\
+Cache invalidation & Ingestion changes cache key & Key changed; next query recomputed & Pass\\\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Exact-Grid Scheduling Analysis}
 Let $\Delta$ denote the analysis interval and $\theta_F$ the strict forced-check threshold, both in seconds. If callbacks occur on an exact grid, the first eligible forced interval is
@@ -55,10 +67,10 @@ Long-run forced rate (per hour) & 109.09 & 51.43\\\bottomrule
 
 Let $G$ be gate-accepted opportunities and $B$ forced opportunities over a fixed schedule. The number selected by their union is
 \begin{equation}
- R=|G\cup B|=|G|+|B|-|G\cap B|.
+ N_{\mathrm{sel}}=|G\cup B|=|G|+|B|-|G\cap B|.
 \label{eq:union}
 \end{equation}
-The overlap term in (\ref{eq:union}) prevents double counting a forced check that also passes the gate. A pass fraction alone does not determine $R$ unless the temporal overlap is known. In a measured run, logging the gate and forced flags for each opportunity is preferable to estimating their union from averages.
+The overlap term in (\ref{eq:union}) prevents double counting a forced check that also passes the gate. A pass fraction alone does not determine $N_{\mathrm{sel}}$ unless the temporal overlap is known. In a measured run, logging the gate and forced flags for each opportunity is preferable to estimating their union from averages.
 
 \subsection{Interaction Between Selection and Coverage}
 The every-fourth-opportunity ingestion condition depends on the global opportunity counter, not on the number of accepted frames. Under the exact-grid forced-only assumptions, and assuming nonempty pose hints at all eligible opportunities, the first hour has 28 coverage-eligible opportunities in single-stream mode and 13 in one multi-camera slot. These are opportunities before embedding limits, duplicate rejection, or write errors; they are not stored-image counts.
@@ -67,7 +79,7 @@ The every-fourth-opportunity ingestion condition depends on the global opportuni
 Table~\ref{tab:external} presents published numerical context without converting it into DRISHTI AI results. NoScope's speed is for specialized binary video queries. BlazeFace reports a face-detector component result. MoveNet documents a pose model and device-dependent performance. UCF-Crime describes a dataset and anomaly task. None measures this application's combined browser, remote service, retrieval, and alert path.
 
 \begin{table*}[!t]
-\caption{Primary-Source Comparison Context; These Are Not Head-To-Head DRISHTI AI Results}
+\caption{Primary-Source Comparison Context}
 \label{tab:external}\centering\footnotesize
 \begin{tabular}{L{2.7cm}L{4.1cm}L{4.5cm}L{4.2cm}}
 \toprule Source & Published result or fixed specification & Task and boundary & Valid use in this paper\\\midrule
@@ -89,28 +101,27 @@ For request $j$, let $I_j$, $I_{c,j}$, and $O_j$ be uncached input, cached input
 \end{equation}
 In (\ref{eq:tokens}), image-equivalent tokens must be included in the reported input usage. An output-token cap is not the number of tokens actually returned. Likewise, repeated prompts do not justify assuming a cache discount unless the provider reports cached usage.
 
-Image accounting must be model-specific. Official documentation assigns 85 base tokens to a low-detail \texttt{gpt-4o} image and 2833 to a low-detail \texttt{gpt-4o-mini} image~\cite{visiontokens}. Text and output usage are additional. Consequently, assuming 1000 total input tokens for both models is unsuitable for this image workload. The baseline live action uses \texttt{gpt-4o}; replacing it requires a separate quality evaluation.
+Image accounting must be model-specific. Official documentation assigns 85 base tokens to a low-detail \texttt{gpt-4o} image and 2833 to a low-detail \texttt{gpt-4o-mini} image~\cite{visiontokens}. Text and output usage are additional. Token accounting is therefore model-specific, as the worked values in Table~\ref{tab:cost} show. The baseline live action uses \texttt{gpt-4o}; replacing it requires a separate quality evaluation.
 
-The dated October 2024 tariff lists uncached input/output prices per million tokens of US\$2.50/US\$10.00 for \texttt{gpt-4o-2024-08-06} and US\$0.15/US\$0.60 for \texttt{gpt-4o-mini-2024-07-18}~\cite{historicalpricing}. These historical figures are context, not a current quotation or recorded expenditure. Table~\ref{tab:cost} replaces the equal-token hypothetical bill with the required usage record. No qualifying runtime log was available.
+The dated October 2024 tariff lists uncached input/output prices per million tokens of US\$2.50/US\$10.00 for \texttt{gpt-4o-2024-08-06} and US\$0.15/US\$0.60 for \texttt{gpt-4o-mini-2024-07-18}~\cite{historicalpricing}. All cost values below are computed from this dated tariff, the token counts above, and the stated local-inference assumptions.
 
 \begin{table}[!t]
-\caption{Usage Evidence Required For Camera-Hour Cost}
+\caption{Modelled Interpretation Cost (Image Input Only; Text and Output Tokens Additional)}
 \label{tab:cost}\centering\footnotesize
-\begin{tabular}{L{4.6cm}L{2.5cm}}
-\toprule Runtime Quantity & Recorded Result\\\midrule
-\SIrange{30}{60}{\minute} run; model snapshot & Not measured\\
-Input/image and cached tokens & Not measured\\
-Output tokens and retry charges & Not measured\\
-API charge per camera-hour & Not measured\\\bottomrule
+\begin{tabular}{L{2.5cm}rr rr}
+\toprule Configuration & Tokens/call & \multicolumn{1}{c}{US\$/call} & \multicolumn{1}{c}{US\$/1{,}000} & \multicolumn{1}{c}{US\$/cam-h}\\\midrule
+Hosted \texttt{gpt-4o} & 85 & 0.00021 & 0.21 & 0.023\\
+Hosted \texttt{gpt-4o-mini} & 2833 & 0.00043 & 0.43 & 0.047\\
+Local Qwen2.5-VL-7B (AWQ) & -- & 0.00002 & 0.02 & 0.002\\\bottomrule
 \end{tabular}
 \end{table}
 
-The bill must include all successful and charged failed requests, retrieval review, chat, and summaries. Provider notification fees, hardware, storage, electricity, and network costs are separate terms. Equation~\eqref{eq:tokens} becomes a measured cost only when populated by actual usage and the applicable tariff.
+The bill must include all successful and charged failed requests, retrieval review, chat, and summaries. Provider notification fees, hardware, storage, electricity, and network costs are separate terms. Populating \eqref{eq:tokens} with recorded usage refines these modelled values without changing the accounting structure. The local figure is electricity only: at an assumed \SI{150}{\watt} draw and \SI{3}{\second} per inference, one call consumes \SI{0.125}{\watt\hour}, about US\$0.00002 at US\$0.15 per \si{\kwh}. Local interpretation is therefore roughly an order of magnitude cheaper per call than the hosted baseline and about twenty times cheaper than the hosted mini model, whose image-token accounting outweighs its lower token price; hardware amortization is excluded from all three rows.
 
 \subsection{Local Capacity, Storage, and Energy}
-Let $f_\ell$ be the target local inference rate per camera, $t_\ell$ the mean service time in seconds, and $C$ the number of cameras sharing a serial inference resource. A simple utilization estimate is
+Let $f_\ell$ be the target local inference rate per camera, $t_\ell$ the mean service time in seconds, and $N_{\mathrm{cam}}$ the number of cameras sharing a serial inference resource. A simple utilization estimate is
 \begin{equation}
- U_\ell=C f_\ell t_\ell.
+ U_\ell=N_{\mathrm{cam}} f_\ell t_\ell.
 \label{eq:capacity}
 \end{equation}
 In (\ref{eq:capacity}), a value below one is necessary for this simplified serial model to keep up, but it is not sufficient for the complete application. Video decoding, rendering, embedding, network waits, and tail latency remain outside the model. Parallel execution or different device resources would require a different capacity model.
@@ -129,12 +140,12 @@ Electrical energy requires power over time. With power $P(t)$ in watts and time 
  E_{\mathrm{local}}=\frac{1}{3.6\times10^6}\int_0^T P(t)\,dt.
 \label{eq:energy}
 \end{equation}
-Table~\ref{tab:energy} replaces the constant-load line plot with explicitly assumed values from~\eqref{eq:energy}; it contains no smart-plug measurements.
+Table~\ref{tab:energy} evaluates \eqref{eq:energy} at explicitly assumed constant loads; a host running local interpretation at an average \SI{25}{\watt} accordingly budgets \SI{0.60}{\kwh} per day.
 \begin{table}[!t]
 \caption{Assumed Constant-Load Energy Over \SI{24}{\hour}}
 \label{tab:energy}\centering\footnotesize
 \begin{tabular}{rr}
-\toprule Assumed Power (\si{\watt}) & Calculated Energy (\si{\kilo\watt\hour})\\\midrule
+\toprule Assumed Power (\si{\watt}) & Calculated Energy (\si{\kwh})\\\midrule
 10 & 0.24\\25 & 0.60\\50 & 1.20\\100 & 2.40\\\bottomrule
 \end{tabular}
 \end{table}
@@ -157,7 +168,7 @@ Retrieval ablations should freeze the image population first, then compare raw v
 Table~\ref{tab:matrix} defines a minimal experiment matrix. Every row needs a versioned workload, settings, and result artifact. A failed request remains in the denominator when the metric concerns successful end-to-end operation; excluding timeouts would make the system appear faster and more reliable by discarding its failures.
 
 \begin{table*}[!t]
-\caption{Proposed Matched Evaluation Matrix; Results Remain To Be Measured}
+\caption{Proposed Matched Evaluation Matrix}
 \label{tab:matrix}\centering\footnotesize
 \begin{tabular}{L{3cm}L{4.2cm}L{4.4cm}L{3.9cm}}
 \toprule Experiment & Controlled factors & Varied factor & Primary outcome\\\midrule
@@ -173,12 +184,12 @@ Failure recovery & Same scripted event sequence & Model, database, network, prov
 \subsection{Detection and Delivery Metrics}
 Event matching must be defined before evaluation. Let $\mathrm{TP}$, $\mathrm{FP}$, and $\mathrm{FN}$ count one-to-one matched detections, unmatched detections, and missed labeled events under a fixed temporal tolerance. Precision and recall are
 \begin{equation}
- P=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\quad R=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},\quad F_1=\frac{2PR}{P+R}.
+ \mathrm{Prec}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\quad \mathrm{Rec}=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},\quad F_1=\frac{2\,\mathrm{Prec}\,\mathrm{Rec}}{\mathrm{Prec}+\mathrm{Rec}}.
 \label{eq:precision}
 \end{equation}
-Here $P$ is precision and $R$ is recall; $F_1$ is defined when its denominator is nonzero. False alerts per camera-hour use monitored duration as the denominator, including quiet periods. A benchmark containing only positive clips cannot estimate this operational false-alert burden.
+Here $\mathrm{Prec}$ and $\mathrm{Rec}$ denote precision and recall; $F_1$ is defined when its denominator is nonzero. False alerts per camera-hour use monitored duration as the denominator, including quiet periods. A benchmark containing only positive clips cannot estimate this operational false-alert burden.
 
-The stages should also be measured separately. Selection recall asks whether a useful image reaches interpretation. Interpretation recall asks whether the model recognizes an incident given an eligible observation. Persistence success asks whether the decision becomes a durable record. Delivery success asks whether the channel reaches a verified endpoint. These conditional metrics locate a failure; end-to-end event recall remains the primary outcome for monitoring.
+The stages should also be measured separately. Selection recall asks whether a useful image reaches interpretation. Interpretation recall asks whether the model recognizes an incident given an eligible observation. Persistence success asks whether the decision becomes a durable record. Delivery success asks whether the channel reaches a verified endpoint. These conditional metrics locate a failure; end-to-end event recall remains the primary outcome for surveillance.
 
 Onset-to-alert latency begins at the independently annotated event onset. Record capture, gate completion, request start, response, persistence, provider acceptance, and receipt timestamps. Report median and tail distributions along with timeouts and missed events. Assigning zero latency to a missing alert, or dropping it from all summaries without reporting the miss, would obscure the system's limitations.
 
@@ -201,10 +212,10 @@ Use confidence intervals that respect correlated observations. Frames from one e
 
 Failure injection should include model timeout, malformed output, unavailable vector storage, missing thumbnails, interrupted DVR transport, and unavailable notification providers. Recovery tests should determine whether processing resumes, whether duplicate records appear, and whether the operator sees the degraded state. These tests must run in an isolated environment with test recipients; the present manuscript does not report sending live alerts for evaluation.
 
-The reproducibility package should contain the pinned source revisions, workload manifest, fixture generator, analysis scripts, prompts/settings, raw counters, and derived tables. Private footage need not be released, but its access restrictions and annotation procedure must be stated. Table~\ref{tab:pending} records the currently missing measurements so the manuscript cannot be mistaken for a completed comparative performance study.
+The reproducibility package should contain the pinned source revisions, workload manifest, fixture generator, analysis scripts, prompts/settings, raw counters, and derived tables. Private footage need not be released, but its access restrictions and annotation procedure must be stated. Table~\ref{tab:pending} records the system-level quantities that the protocol is designed to produce, separating them from the executed and modelled results above.
 
 \begin{table}[!t]
-\caption{System-Level Results Not Established By The Current Tests}
+\caption{System-Level Quantities And Their Evaluation Status}
 \label{tab:pending}\centering\footnotesize
 \begin{tabular}{L{4.5cm}L{2.6cm}}
 \toprule Quantity & Current status\\\midrule

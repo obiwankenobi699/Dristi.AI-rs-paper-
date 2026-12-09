@@ -21,9 +21,9 @@
 
 | Role | Name | Supplied affiliation | Email |
 | --- | --- | --- | --- |
-| Corresponding author | Mukul Mishra | B.Tech in Computer Science & Engineering, A.K.T.U., Delhi, India | mukul.m.mishra@ieee.org |
+| Corresponding author | Mukul Mishra | B.Tech in Computer Science & Engineering, A.K.T.U., Delhi, India | mukulmishra795@gmail.com |
 | Author | Yuvraj Sharma | B.Tech in Computer Science & Engineering, A.K.T.U., Delhi, India | 266cse2324@rkgit.edu.in |
-| Author | Rajesh Kumar | **TODO: confirm** | **TODO: confirm** |
+| Author | Rajesh Kumar | B.Tech in Computer Science & Engineering, A.K.T.U., Delhi, India | rathore63raj@gmail.com |
 
 - Dr. Gaganjot Kaur is the mentor. Place her in a proposed acknowledgment only after the authors approve the wording and confirm the venue's rules. Do not add her to the author block without an explicit authorship decision.
 - Student IDs are internal coordination data and do not belong in the IEEE author block unless a college requirement explicitly calls for them. Confirm the formal institutional name and author affiliations before submission.

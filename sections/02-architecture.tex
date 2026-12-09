@@ -7,7 +7,7 @@ Each finding is classified as implemented, configuration-dependent, prototype, p
 
 Table~\ref{tab:evidence} gives executable provenance at revision \texttt{c508ad9}; paths are relative to the product tree. Executed rows refer to the isolated regression harness, not a deployed service.
 \begin{table*}[!t]
-\caption{Evidence Map at Revision \texttt{c508ad9}}
+\caption{Evidence Map (Excerpt) at Revision \texttt{c508ad9}}
 \label{tab:evidence}\centering\footnotesize
 \begin{tabular}{L{3.2cm}L{10.2cm}L{2cm}}
 \toprule Claim & File::Function & Verified By\\\midrule
@@ -41,8 +41,8 @@ Table~\ref{tab:pipelines} enumerates the principal workflows. A pipeline is defi
 Workflow & Input and principal stages & Observable output & Status and boundary\\
 \midrule
 Camera acquisition & Webcam permission or configured DVR; browser media stream & Video track available to canvas & Implemented; DVR transport is configuration-dependent\\
-Single-stream monitoring & Local hints; \SI{3}{\second} analysis opportunities; gate or forced check; remote decision & Session timeline and notable events & Implemented; model access required\\
-Multi-camera monitoring & Shared local models; per-slot filter; \SI{10}{\second} opportunities & Per-camera events and counters & Implemented; concurrent capacity unmeasured\\
+Single-stream surveillance & Local hints; \SI{3}{\second} analysis opportunities; gate or forced check; remote decision & Session timeline and notable events & Implemented; model access required\\
+Multi-camera surveillance & Shared local models; per-slot filter; \SI{10}{\second} opportunities & Per-camera events and counters & Implemented; concurrent capacity unmeasured\\
 Image ingestion & Selected image; embedding; conditional SSIM; thumbnail/vector write & Stored point or duplicate response & Implemented; model and storage required\\
 Text/image retrieval & Validation; query vector; metadata filter; optional text rerank & Ranked image candidates & Implemented; testing thresholds\\
 Alert delivery & Dangerous event; channel-specific HTTP requests & Provider responses & Configuration-dependent; receipt unverified\\

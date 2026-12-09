@@ -1,7 +1,7 @@
 \section{Indexing and Multimodal Retrieval}
 \label{sec:retrieval}
 \subsection{Selection of Images for the Index}
-The searchable image collection is produced by two related paths: eligible background coverage images and selected event images. In both live modes, the analysis counter advances before the gate decision. The fourth-opportunity coverage branch is reached only after the filter or forced check accepts the opportunity, and it additionally requires pose keypoints. It is therefore incorrect to describe the branch as indexing every fourth incoming camera frame, or as independently preserving all scenes excluded from remote interpretation \cite{drishtiweb}.
+The searchable image collection is produced by two related paths: eligible background coverage images and selected event images. In both live modes, the analysis counter advances before the gate decision. The fourth-opportunity coverage branch is reached only after the filter or forced check accepts the opportunity, and it additionally requires pose keypoints. Coverage images are therefore drawn from gate- or forced-accepted opportunities with pose keypoints, rather than from every fourth incoming camera frame, and scenes excluded from remote interpretation are preserved only when this branch accepts them \cite{drishtiweb}.
 
 The distinction has a direct consequence for search. If a query describes a scene that was never indexed, an otherwise effective encoder cannot retrieve that observation. Retrieval quality should therefore be decomposed into evidence coverage and ranking quality. An experiment restricted to images already in the index measures only the latter. An end-to-end experiment must start with the original footage and count relevant incidents omitted during selection.
 

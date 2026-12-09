@@ -3,11 +3,11 @@
 \draw[flow] (0,0)--(6.7,0) node[lab,below]{Fixture};
 \draw[flow] (0,0)--(0,3.6) node[lab,above]{Accepted fraction};
 \foreach \v/\y in {0/0,0.2/.6,0.4/1.2,0.6/1.8,0.8/2.4,1.0/3.0}{\draw[gray!30,line width=.6pt](0,\y)--(6.5,\y);\node[lab,left] at (0,\y){\v};}
-\draw[red!70!black,densely dotted,line width=.6pt] (1,0)--(3.2,.025)--(5.4,2.975);
-\foreach \x/\y in {1/0,3.2/.025,5.4/2.975}{\fill[red!70!black](\x,\y)circle(2pt);}
-\node[lab,below]at(1,-.15){Static};\node[lab,below]at(3.2,-.15){Motion only};\node[lab,below]at(5.4,-.15){Low-body fixture};
-\node[lab,above]at(1,0){0/120};\node[lab,above]at(3.2,.025){1/120};\node[lab,above]at(5.4,2.975){119/120};
-\draw[red!70!black,densely dotted,line width=.6pt](.7,2.65)--(1.5,2.65);\node[lab,right]at(1.5,2.65){Executed gate regression};
+\draw[fill=linkblue!30,draw=linkblue,line width=.6pt](2.9,0)rectangle(3.5,.075);
+\draw[fill=linkblue!30,draw=linkblue,line width=.6pt](5.1,0)rectangle(5.7,2.975);
+\draw[linkblue,line width=1.2pt](.7,0)--(1.3,0);
+\node[lab,below,text width=1.9cm,align=center]at(1,-.15){Unchanged image};\node[lab,below,text width=1.9cm,align=center]at(3.2,-.15){Alternating image; no pose};\node[lab,below,text width=1.9cm,align=center]at(5.4,-.15){Alternating image; low-body pose};
+\node[lab,above]at(1,.05){0/120};\node[lab,above]at(3.2,.12){1/120};\node[lab,above]at(5.4,2.975){119/120};
 \end{tikzpicture}
-\caption{Synthetic gate acceptance fractions show regression outcomes, with the dotted line connecting discrete fixtures only.}
+\caption{Executed gate regression: accepted fraction per deterministic fixture, with counts above the bars.}
 \label{fig:regression}\end{figure}

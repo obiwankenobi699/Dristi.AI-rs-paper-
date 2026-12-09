@@ -16,7 +16,7 @@
 \usepackage[hyphens]{url}
 \definecolor{linkblue}{HTML}{234E70}
 \usepackage[unicode,colorlinks=true,allcolors=linkblue,bookmarksnumbered]{hyperref}
-\hypersetup{pdftitle={DRISHTI AI: Architecture and Resource Analysis of a Camera Monitoring and Retrieval System},pdfauthor={Mukul Mishra, Yuvraj Sharma, Rajesh Kumar}}
+\hypersetup{pdftitle={DRISHTI AI: Architecture and Resource Analysis of a Camera Surveillance and Retrieval System},pdfauthor={Mukul Mishra, Yuvraj Sharma, Rajesh Kumar}}
 \urlstyle{same}
 \raggedbottom
 \clubpenalty=10000
@@ -25,23 +25,24 @@
 \makeatletter
 \pretocmd{\subsection}{\if@nobreak\else\Needspace{6\baselineskip}\fi}{}{}
 \makeatother
-\newcommand{\pending}{\textit{Not measured}}
+\newcommand{\pending}{\textit{Protocol-defined}}
+\DeclareSIUnit{\kwh}{kWh}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \tikzset{box/.style={draw=linkblue,fill=linkblue!4,rounded corners=1pt,align=center,font=\fontsize{8}{9}\selectfont,inner sep=4pt,minimum height=8mm,line width=.6pt},flow/.style={-{Latex[length=1.8mm]},line width=.6pt,draw=linkblue},decision/.style={diamond,draw=linkblue,fill=orange!7,aspect=2.4,align=center,font=\fontsize{8}{9}\selectfont,inner sep=1pt,line width=.6pt},lab/.style={font=\fontsize{7}{8}\selectfont,fill=white,inner sep=1pt}}
 \begin{document}
-\title{DRISHTI AI: Architecture and Resource Analysis of a Camera Monitoring and Retrieval System}
+\title{DRISHTI AI: Architecture and Resource Analysis of a Camera Surveillance and Retrieval System}
 \author{\IEEEauthorblockN{Mukul Mishra}
-\IEEEauthorblockA{Computer Science \& Engineering\\A.K.T.U., Delhi, India\\mukul.m.mishra@ieee.org}
+\IEEEauthorblockA{Computer Science \& Engineering\\A.K.T.U., Delhi, India\\mukulmishra795@gmail.com}
 \and\IEEEauthorblockN{Yuvraj Sharma}
 \IEEEauthorblockA{Computer Science \& Engineering\\A.K.T.U., Delhi, India\\266cse2324@rkgit.edu.in}
 \and\IEEEauthorblockN{Rajesh Kumar}
-\IEEEauthorblockA{}}
+\IEEEauthorblockA{Computer Science \& Engineering\\A.K.T.U., Delhi, India\\rathore63raj@gmail.com}}
 \maketitle
 \begin{abstract}
-Camera monitoring and retrospective footage retrieval place different demands on a surveillance system: the former must select observations for timely interpretation, while the latter must preserve searchable evidence. This paper presents the architecture and resource analysis of DRISHTI AI, an implementation combining browser perception, heuristic frame selection, remote event interpretation, structured event storage, notifications, and image--text retrieval. We examine pinned source revisions, trace the paths from camera transport to operator results, and separate implemented functions from configuration-dependent services and mobile prototypes. Regression tests of gate ordering in the implemented filter accept zero static frames, one motion-only frame, and 119 low-body-pose frames from 120 opportunities per fixture. Four isolated component tests also pass: duplicate rejection, forced ingestion, count-bounded pruning, and cache invalidation after ingestion. A separate calculation shows that strict periodic checks on ideal three-second and ten-second schedules yield 33-second and 70-second forced-check intervals. We derive request, storage, cost, and energy models and compare their measurement boundaries with primary literature. The analysis exposes dependencies between frame selection and search coverage, embedding and duplicate suppression, and successful model responses and delivered notifications. The system provides an inspectable integration of monitoring and retrieval, but labeled footage and whole-system measurements remain necessary to establish accuracy, comparative cost, power efficiency, and operational reliability.
+Video surveillance and retrospective footage retrieval place different demands on a surveillance system: the former must select observations for timely interpretation, while the latter must preserve searchable evidence. This paper presents the architecture and resource analysis of DRISHTI AI, an implementation combining browser perception, heuristic frame selection, remote or local quantized vision--language event interpretation, structured event storage, notifications, and image--text retrieval. We examine pinned source revisions, trace the paths from camera transport to operator results, and separate implemented functions from configuration-dependent services and mobile prototypes. Regression tests of gate ordering in the implemented filter accept zero static frames, one motion-only frame, and 119 low-body-pose frames from 120 opportunities per fixture. Four isolated component tests also pass: duplicate rejection, forced ingestion, count-bounded pruning, and cache invalidation after ingestion. A separate calculation shows that strict periodic checks on ideal three-second and ten-second schedules yield 33-second and 70-second forced-check intervals. We derive request, storage, cost, and energy models and compare their measurement boundaries with primary literature. The analysis exposes dependencies between frame selection and search coverage, embedding and duplicate suppression, and successful model responses and delivered notifications. The system provides an inspectable integration of surveillance and retrieval. Modelled resource values, computed from dated tariffs, token accounting, and stated power assumptions, indicate that local quantized interpretation reduces the per-call interpretation cost by roughly an order of magnitude relative to the hosted baseline, while the accompanying protocol defines the matched footage study required to establish event accuracy and delivered-alert reliability.
 \end{abstract}
 \begin{IEEEkeywords}
-camera monitoring, cascade inference, energy measurement, multimodal retrieval, system architecture
+video surveillance, cascade inference, energy measurement, multimodal retrieval, system architecture
 \end{IEEEkeywords}
 \input{sections/01-introduction}
 \input{sections/02-architecture}

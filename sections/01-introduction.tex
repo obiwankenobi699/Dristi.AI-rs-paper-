@@ -1,13 +1,22 @@
 \section{Introduction}
 \label{sec:intro}
-Camera monitoring produces a continuing stream of images, whereas an operator needs a much smaller set of observations that can be interpreted, reviewed, and retrieved. A monitoring application must therefore decide when to inspect a frame, what evidence to retain, and how to expose uncertainty when a service is unavailable. These decisions interact. A frame discarded before interpretation cannot produce an alert through that path; a frame omitted from the index cannot later be retrieved by similarity search. Increasing selectivity can reduce work while also reducing the evidence available to downstream stages.
+Video surveillance produces a continuing stream of images, whereas an operator needs a much smaller set of observations that can be interpreted, reviewed, and retrieved. A surveillance application must therefore decide when to inspect a frame, what evidence to retain, and how to expose uncertainty when a service is unavailable. These decisions interact. A frame discarded before interpretation cannot produce an alert through that path; a frame omitted from the index cannot later be retrieved by similarity search. Increasing selectivity can reduce work while also reducing the evidence available to downstream stages. Automated analysis is now a standard response to the scale of surveillance video \cite{sultani}, and the same scale makes the privacy and retention treatment of footage a design requirement rather than an afterthought \cite{dpdp}.
 
-DRISHTI AI combines these functions in a browser-based monitoring interface and a Python retrieval service. The source repositories retain the name Nazar AI; the manuscript uses DRISHTI AI consistently for the system. The reviewed implementation is pinned to web/backend revision \texttt{c508ad9} and mobile revision \texttt{1d5448b}. It includes webcam and configured digital video recorder (DVR) inputs, local face and pose estimates, a heuristic frame filter, remote event interpretation, alert records, provider notifications, and text- or image-based search. The separate mobile application explores capture and notifications but includes demonstration and fallback behavior.
+DRISHTI AI combines these functions in a browser-based surveillance interface and a Python retrieval service. The source repositories retain the name Nazar AI; the manuscript uses DRISHTI AI consistently for the system. The reviewed implementation is pinned to web/backend revision \texttt{c508ad9} and mobile revision \texttt{1d5448b} \cite{drishtiweb,drishtimobile}. It includes webcam and configured digital video recorder (DVR) inputs, local face and pose estimates, a heuristic frame filter, remote event interpretation, alert records, provider notifications, and text- or image-based search. The separate mobile application explores capture and notifications but includes demonstration and fallback behavior.
 
 The central research question is: \emph{how does a staged frame-selection policy change remote-analysis demand and retained evidence, and what measurements are required to establish the resulting event sensitivity, retrieval quality, cost, and energy use?} The present paper answers the architectural and deterministic software-behavior parts of this question. It does not report a completed surveillance field trial. This scope permits a precise account of the implemented system without treating product intentions, model documentation, or proposed diagrams as measured outcomes.
 
+The contributions of this paper are:
+\begin{itemize}
+\item A source-traceable architecture of a complete surveillance and retrieval system, separating implemented functions from configuration-dependent services and prototypes.
+\item Executed regression contracts for the frame gate, ingestion, duplicate pruning, and search cache, run against the pinned implementation.
+\item Calculated request, storage, cost, and energy models with stated assumptions, including a local quantized vision--language interpretation option.
+\item A matched end-to-end evaluation protocol covering event quality, retrieval coverage, cost, and energy.
+\end{itemize}
+
 \section{Research Objectives}
 \label{sec:objectives}
+\subsection{Research Objectives}
 The first objective is to reconstruct the complete operational path rather than describing a generic detector followed by an alert. The contribution is a source-traceable architecture that distinguishes transport, local perception, frame selection, remote interpretation, indexing, retrieval, persistence, and operator assistance. The second objective is to make resource claims reproducible. We test the actual filter on deterministic inputs and derive resource relationships from explicit schedules and assumptions. The third objective is to define a comparison protocol that preserves task equivalence: the same footage, event labels, query relevance judgments, and hardware boundary must be used when comparing alternatives.
 
 Three findings motivate this treatment. First, single-stream and multi-camera modes do not share the same analysis schedule. Second, background indexing is downstream of the live acceptance decision, so it does not independently preserve all scenes rejected by the gate. Third, duplicate-image rejection occurs after the embedding computation, separating storage savings from inference savings. These are implementation findings supported by control flow, not claims about improved accuracy or reduced electricity consumption.
@@ -22,7 +31,7 @@ Section~\ref{sec:literature} reviews the literature. Section~\ref{sec:method} de
 \subsection{Cascaded Video Processing}
 NoScope constructs video-specific cascades using difference detectors and specialized models before a reference neural network. Its evaluation concerns binary object-presence queries over fixed-angle video and reports large throughput improvements while approximating the reference classifier \cite{noscope}. DRISHTI AI shares the general idea of rejecting some observations before an expensive stage, but its gate is a fixed heuristic using motion and pose hints. It does not implement NoScope's model search or train a camera-specific classifier. This distinction prevents a published cascade speedup from being reassigned to an unmeasured implementation.
 
-BlazeIt optimizes aggregation and cardinality-limited queries using specialized models and query-specific estimation~\cite{blazeit}. Focus divides computation between an approximate ingest-time object index and expensive query-time verification~\cite{focus}. Reducto adapts inexpensive on-camera differencing to accuracy targets~\cite{reducto}. These systems establish that filtering must be evaluated against a defined query and quality constraint. Their object-query objectives do not directly test free-text event interpretation, independently delivered alerts, or the coverage lost when monitoring and retrieval share one gate.
+BlazeIt optimizes aggregation and cardinality-limited queries using specialized models and query-specific estimation~\cite{blazeit}. Focus divides computation between an approximate ingest-time object index and expensive query-time verification~\cite{focus}. Reducto adapts inexpensive on-camera differencing to accuracy targets~\cite{reducto}. These systems establish that filtering must be evaluated against a defined query and quality constraint. Their object-query objectives do not directly test free-text event interpretation, independently delivered alerts, or the coverage lost when surveillance and retrieval share one gate.
 
 \subsection{Local Perception and Shared Representations}
 BlazeFace is a lightweight face detector designed for mobile graphics processors \cite{blazeface}. MoveNet estimates 17 body keypoints and provides Lightning and Thunder variants for different speed--accuracy tradeoffs \cite{movenet}. Here, face presence and pose coordinates are inputs to a heuristic and to the remote prompt. They do not establish identity, intent, injury, or a medical diagnosis. Their published component results also do not include this application's browser rendering, decoding, networking, or notification work.
@@ -34,14 +43,16 @@ The structural similarity index (SSIM) compares image structure rather than simp
 
 Qdrant provides vector search with payload filtering \cite{qdrant}. The audited configuration uses a local collection, cosine similarity, and camera/danger metadata. This is a component choice, not a comparison demonstrating superior retrieval performance over another database. The useful experimental questions are whether the retained images cover the events of interest, whether query expansion changes relevance, and whether optional visual filtering improves precision without excessive recall loss.
 
-\subsection{External Benchmarks and Measurement Boundaries}
+\subsection{Benchmarks and Measurement Boundaries}
 UCF-Crime introduces 1900 untrimmed surveillance videos totaling 128 hours and covering 13 anomaly categories \cite{sultani}. It supplies an example of a documented benchmark rather than a substitute for running this system. Its anomaly labels and frame-level evaluation do not automatically match DRISHTI AI's event classes, notification semantics, or text queries. A future evaluation must declare an explicit class mapping and handle unsupported categories, instead of presenting a published area-under-curve result beside a local filter acceptance percentage.
 
 MLCommons distinguishes measured whole-system power from component ratings: its inference power results use system-level measurements at the wall \cite{mlpower}. This principle guides the proposed energy experiment. A processor's thermal design power, a browser frame rate, or a count of remote requests cannot alone establish energy efficiency. The present work therefore separates analytic request reduction, illustrative monetary cost, and measured electrical energy. Section~\ref{sec:published} gives source locators for the published numerical context.
 
+\subsection{Fall Datasets}
 Fall evaluation requires negatives that resemble the gate\textquotesingle s low-body cue. The UR Fall dataset supplies fall and daily-activity sequences~\cite{urfall}; the Le2i work evaluates spatio-temporal descriptors for indoor fall detection~\cite{le2i}. These are candidates for a declared fall-specific test, not evidence of medical-event or violence recognition. Dataset edition, annotations, permissions, and mappings to the present classes must be fixed before use.
 
-WebRTC defines the browser communication interface~\cite{webrtc}, while WHEP specifies an HTTP egress handshake as an Internet-Draft~\cite{whep}. MediaMTX documents its WebRTC transport requirements~\cite{mediamtx}. These sources establish protocol boundaries; they do not certify the application\textquotesingle s recorder interoperability or sustained capacity.
+\subsection{Transport Standards}
+WebRTC defines the browser communication interface~\cite{webrtc}, while WHEP specifies an HTTP egress handshake as an Internet-Draft (draft-ietf-wish-whep-05, submitted to the IESG for publication)~\cite{whep}. MediaMTX documents its WebRTC transport requirements~\cite{mediamtx}. These sources establish protocol boundaries; they do not certify the application\textquotesingle s recorder interoperability or sustained capacity.
 
 Table~\ref{tab:literature} summarizes the task mismatch that motivates the implementation audit.
 \begin{table}[!t]
@@ -52,7 +63,7 @@ Table~\ref{tab:literature} summarizes the task mismatch that motivates the imple
 NoScope & Binary object queries & Free-text incidents and notification delivery\\
 BlazeIt & Aggregation/limit queries & Online incident sensitivity\\
 Focus & Object-frame retrieval & Open-vocabulary event coverage\\
-Reducto & Adaptive frame filtering & Joint monitoring/retrieval objective\\
+Reducto & Adaptive frame filtering & Joint surveillance/retrieval objective\\
 CLIP4Clip & Video--text retrieval & Quality of this selected-frame index\\
 UR Fall; Le2i & Fall/daily activities & Multi-class incidents and API resources\\\bottomrule
 \end{tabular}

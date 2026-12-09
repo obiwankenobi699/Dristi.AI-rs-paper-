@@ -3,7 +3,7 @@
 \subsection{Alert Records and Notification Fan-Out}
 The live pipeline distinguishes an ordinary session decision from a notable event and a dangerous event. The single-stream interface retains decisions in the active timeline, writes notable events to SQLite, and attempts external notifications for dangerous events. The three configured channels are email, Telegram, and WhatsApp. They are independent requests rather than an atomic broadcast transaction. One channel can fail while another accepts the message \cite{drishtiweb}.
 
-The single-stream caller checks persistence responses and reports selected write and notification failures. Multi-camera code contains fire-and-forget calls that catch failures without equivalent operator feedback. A manuscript statement that all failures are ignored would therefore be inaccurate, as would a statement that all modes provide reliable delivery. The defensible result is that error observability differs across the two paths and requires explicit end-to-end testing.
+The single-stream caller checks persistence responses and reports selected write and notification failures. Multi-camera code contains fire-and-forget calls that catch failures without equivalent operator feedback. Error observability therefore differs across the two paths: single-stream failures surface to the operator, while multi-camera failures are caught without equivalent feedback, and delivery reliability in both paths requires explicit end-to-end testing.
 
 Figure~\ref{fig:alerts} separates decision creation, storage, provider requests, and receipt. An HTTP success can indicate acceptance by a provider-facing route without proving that a recipient received, noticed, or acted on the message. Those outcomes require separate instrumentation and study. No such recipient study is part of the deterministic filter experiment.
 
@@ -14,7 +14,7 @@ Duplicate-description suppression occurs before the retained event's downstream 
 \subsection{SQLite and Image-Store Lifetimes}
 SQLite is initialized with write-ahead logging and foreign-key support. Its schema contains clips, alerts, chat sessions, and chat messages. Alert fields include camera, description, event type, danger flag, and timestamps, with additional fields introduced through migrations. Conversation messages reference sessions, allowing related messages to be removed when a session is deleted. These are implemented record structures, not a verified backup or disaster-recovery policy.
 
-The database initialization path can prune old alerts and unpinned chat sessions using a \SI{30}{\day} cutoff and a stored last-pruned timestamp. The helper is called while initializing the singleton database connection; it is not evidence of a separate continuously scheduled daily maintenance service. Clip records and image vectors follow other lifetimes. Therefore, a generic claim of ``all data retained for 30 days'' would be incorrect.
+The database initialization path can prune old alerts and unpinned chat sessions using a \SI{30}{\day} cutoff and a stored last-pruned timestamp. The helper is called while initializing the singleton database connection; it is not evidence of a separate continuously scheduled daily maintenance service. Clip records and image vectors follow other lifetimes. Retention is therefore store-specific: the \SI{30}{\day} cutoff applies to alerts and unpinned chat sessions, while clips and image vectors follow the separate lifetimes described below.
 
 Figure~\ref{fig:stores} distinguishes these record lifetimes.
 \input{figures/stores}
