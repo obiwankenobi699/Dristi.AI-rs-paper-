@@ -107,7 +107,7 @@ Image accounting must be model-specific. Official documentation assigns 85 base 
 The dated October 2024 tariff lists uncached input/output prices per million tokens of US\$2.50/US\$10.00 for \texttt{gpt-4o-2024-08-06} and US\$0.15/US\$0.60 for \texttt{gpt-4o-mini-2024-07-18}~\cite{historicalpricing}. All cost values below are computed from this dated tariff, the token counts above, and the stated local-inference assumptions.
 
 \begin{table}[!t]
-\caption{Modelled Interpretation Cost (Image Input Only; Text and Output Tokens Additional)}
+\caption{Modeled Interpretation Cost (Image Input Only; Text and Output Tokens Additional)}
 \label{tab:cost}\centering\footnotesize
 \begin{tabular}{L{2.5cm}rr rr}
 \toprule Configuration & Tokens/call & \multicolumn{1}{c}{US\$/call} & \multicolumn{1}{c}{US\$/1{,}000} & \multicolumn{1}{c}{US\$/cam-h}\\\midrule
@@ -117,8 +117,9 @@ Local Qwen2.5-VL-7B (AWQ) & -- & 0.00002 & 0.02 & 0.002\\\bottomrule
 \end{tabular}
 \end{table}
 \input{figures/costchart}
+\input{figures/costline}
 
-The bill must include all successful and charged failed requests, retrieval review, chat, and summaries. Provider notification fees, hardware, storage, electricity, and network costs are separate terms. Populating \eqref{eq:tokens} with recorded usage refines these modelled values without changing the accounting structure. The local figure is electricity only: at an assumed \SI{150}{\watt} draw and \SI{3}{\second} per inference, one call consumes \SI{0.125}{\watt\hour}, about US\$0.00002 at US\$0.15 per \si{\kwh}. Local interpretation is therefore roughly an order of magnitude cheaper per call than the hosted baseline and about twenty times cheaper than the hosted mini model, whose image-token accounting outweighs its lower token price; hardware amortization is excluded from all three rows.
+The bill must include all successful and charged failed requests, retrieval review, chat, and summaries. Provider notification fees, hardware, storage, electricity, and network costs are separate terms. Populating \eqref{eq:tokens} with recorded usage refines these modeled values without changing the accounting structure. The local figure is electricity only: at an assumed \SI{150}{\watt} draw and \SI{3}{\second} per inference, one call consumes \SI{0.125}{\watt\hour}, about US\$0.00002 at US\$0.15 per \si{\kwh}. Local interpretation is therefore roughly an order of magnitude cheaper per call than the hosted baseline and about twenty times cheaper than the hosted mini model, whose image-token accounting outweighs its lower token price; hardware amortization is excluded from all three rows.
 
 \subsection{Local Capacity, Storage, and Energy}
 Let $f_\ell$ be the target local inference rate per camera, $t_\ell$ the mean service time in seconds, and $N_{\mathrm{cam}}$ the number of cameras sharing a serial inference resource. A simple utilization estimate is
@@ -215,7 +216,7 @@ Use confidence intervals that respect correlated observations. Frames from one e
 
 Failure injection should include model timeout, malformed output, unavailable vector storage, missing thumbnails, interrupted DVR transport, and unavailable notification providers. Recovery tests should determine whether processing resumes, whether duplicate records appear, and whether the operator sees the degraded state. These tests must run in an isolated environment with test recipients; the present manuscript does not report sending live alerts for evaluation.
 
-The reproducibility package should contain the pinned source revisions, workload manifest, fixture generator, analysis scripts, prompts/settings, raw counters, and derived tables. Private footage need not be released, but its access restrictions and annotation procedure must be stated. Table~\ref{tab:pending} records the system-level quantities that the protocol is designed to produce, separating them from the executed and modelled results above.
+The reproducibility package should contain the pinned source revisions, workload manifest, fixture generator, analysis scripts, prompts/settings, raw counters, and derived tables. Private footage need not be released, but its access restrictions and annotation procedure must be stated. Table~\ref{tab:pending} records the system-level quantities that the protocol is designed to produce, separating them from the executed and modeled results above.
 
 \begin{table}[!t]
 \caption{System-Level Quantities And Their Evaluation Status}

@@ -11,7 +11,7 @@
 \draw[flow](in.south)-|(dup.north);\draw[flow](dup)--node[lab,above]{yes}(skip);
 \draw[flow](dup)--node[lab,left]{no}(write);\draw[flow](write)--(ok);
 \draw[flow](ok)--node[lab,above]{no}(fail);\draw[flow](ok)--node[lab,left]{yes}(ref);\draw[flow](ref)--(out);
-\node[draw=linkblue,dashed,fit=(dup)(write)(ok)(ref),inner sep=3mm,label={[font=\scriptsize,rotate=90]left:Per-camera lock}] {};
+\node[draw=linkblue,dashed,fit=(dup)(write)(ok)(ref),inner sep=4.5mm,label={[font=\scriptsize,rotate=90,label distance=1.5mm]left:Per-camera lock}] {};
 \end{tikzpicture}
 \caption{Ingestion holds a per-camera lock across duplicate checking and storage update, with cleanup on write failure.}
 \label{fig:ingestion}\end{figure}
