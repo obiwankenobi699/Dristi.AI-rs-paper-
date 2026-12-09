@@ -1,0 +1,179 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{url}
+
+\begin{document}
+
+\title{DRISHTI AI: A Multistage Vision and Retrieval Architecture for Camera Monitoring}
+
+\author{\IEEEauthorblockN{Mukul Mishra\IEEEauthorrefmark{1}, Yuvraj Sharma\IEEEauthorrefmark{2}, Rajesh Kumar\IEEEauthorrefmark{3}}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}B.Tech in Computer Science \& Engineering, A.K.T.U., Delhi, India\\
+Corresponding author: mukul.m.mishra@ieee.org}
+\IEEEauthorblockA{\IEEEauthorrefmark{2}B.Tech in Computer Science \& Engineering, A.K.T.U., Delhi, India\\
+266cse2324@rkgit.edu.in}
+\IEEEauthorblockA{\IEEEauthorrefmark{3}xxx (affiliation and email to be confirmed)}}
+
+\maketitle
+
+\begin{abstract}
+Camera-monitoring software must connect live viewing, event review, and retrospective search while controlling the number of frames sent to costly remote models. This paper documents DRISHTI AI, a research prototype that combines browser-side motion and pose hints, conditional vision-model event descriptions, multimodal frame embeddings, vector search, and operator alerts. Its web interface is implemented with Next.js; a Python service provides embedding, retrieval, and streaming support. A separate mobile application is examined as a prototype rather than as an integrated production client. We specify the data paths, frame-selection logic, retrieval behavior, and failure modes at pinned source revisions. A source-derived configuration analysis distinguishes scheduled intervals and thresholds from observed performance. We also define an evaluation protocol for event detection, retrieval, latency, cost, and robustness. No labeled benchmark or controlled field trial is available for this revision; consequently, this paper makes no accuracy, speed, or safety-effectiveness claim. The contribution is an auditable system description and a reproducible plan for testing whether the architecture meets its intended operational goals.
+\end{abstract}
+
+\begin{IEEEkeywords}
+video surveillance, multimodal retrieval, event monitoring, computer vision, system evaluation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Reviewing multiple camera streams creates two distinct operator tasks: noticing a potentially important live event and locating relevant past footage. A system that only streams video leaves both tasks to manual inspection. DRISHTI AI combines sampled event analysis with an indexed frame search path so an operator can inspect live events and query stored visual evidence. In this paper, \emph{DRISHTI AI} names the system; its implementation repositories retain their original Nazar AI names \cite{drishtiweb,drishtimobile}.
+
+The central design question is how a prototype can combine local frame selection, remote semantic interpretation, and multimodal retrieval without treating model output as a verified incident. We answer by documenting the implemented processing paths, separating code settings from measured outcomes, and specifying tests needed to establish performance. The contribution is therefore an implementation study and evaluation design, not a claim that the system prevents harm or outperforms a baseline.
+
+\section{Background and Related Work}
+CLIP demonstrated that image and text encoders trained together can support natural-language visual retrieval \cite{clip}. Jina CLIP v2 extends this family with multilingual and multimodal embeddings \cite{jinaclip}. DRISHTI AI uses the latter for image-frame and text-query vectors. These model publications motivate the representation choice; their published benchmark scores do not transfer automatically to the camera footage or queries used here.
+
+BlazeFace provides a lightweight face-detection method \cite{blazeface}, and MoveNet estimates human body keypoints \cite{movenet}. The prototype runs browser-side face and pose modules to produce hints for frame selection and event analysis. Neither a face detection nor a pose estimate alone establishes that an event is dangerous. Qdrant supplies similarity search over stored vectors \cite{qdrant}; the application adds camera and time metadata, thumbnail handling, and optional visual reranking. The novelty discussed here is the integration and its testable behavior, not a new embedding, detector, or vector-search algorithm.
+
+\section{System Architecture}
+\subsection{Components and data flow}
+The web application exposes realtime, multi-camera, search, library, upload, statistics, and health views. Next.js handles the operator interface and selected server routes. A FastAPI service exposes embedding, search, system, and stream endpoints. Webcam input and configured DVR identifiers are supported; DVR viewing uses MediaMTX and a WebRTC/WHEP client path. The four configured DVR identifiers describe addressable sources, not tested four-camera throughput \cite{drishtiweb}.
+
+Fig.~\ref{fig:architecture} shows two related branches. Live frames enter a browser analysis loop; selected frames and local hints enter a remote vision-model action, after which event records may be stored and notifications attempted. A second branch embeds sampled frames in a shared image--text space and stores vectors in Qdrant, with thumbnails held separately. Search embeds a text or image query, retrieves vector candidates, and can rerank text-query results using a remote visual model. SQLite holds clips, alerts, and chat records; Supabase supports web authentication. The figure represents implementation paths, not a guarantee that each optional service is available at runtime.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[>=Latex, node distance=0.58cm, every node/.style={font=\footnotesize}, box/.style={draw, rounded corners, align=center, minimum height=0.9cm, text width=2.05cm}]
+\node[box] (input) {Webcam or\\DVR stream};
+\node[box, right=of input] (browser) {Browser frame capture\\and local hints};
+\node[box, right=of browser] (gate) {Motion, anomaly,\\cooldown gate};
+\node[box, right=of gate] (vision) {Remote vision\\event analysis};
+\node[box, right=of vision] (alerts) {Event record and\\optional alerts};
+\draw[->] (input) -- (browser);
+\draw[->] (browser) -- (gate);
+\draw[->] (gate) -- (vision);
+\draw[->] (vision) -- (alerts);
+\node[box, below=0.72cm of gate] (embed) {Jina CLIP v2\\frame embedding};
+\node[box, right=of embed] (index) {Qdrant vectors\\and thumbnails};
+\node[box, right=of index] (search) {Text/image query\\and optional rerank};
+\draw[->] (browser.south) |- (embed.west);
+\draw[->] (embed) -- (index);
+\draw[<->] (index) -- (search);
+\end{tikzpicture}
+\caption{Implemented data paths at the pinned web/backend revision. Optional external services and notification providers require configuration; arrows indicate code paths, not measured delivery or retrieval accuracy.}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Scope of the mobile prototype}
+A separate Expo/React Native repository provides a camera view, a periodic analysis loop, notifications, and a Supabase helper. Its login screen uses placeholder credential checking, the notification view can show demonstration entries, and the analysis helper can return mock events. Thus, it is an exploratory mobile prototype; this paper does not claim end-to-end integration with the web system or secure production handling of model credentials \cite{drishtimobile}.
+
+\section{Implemented Processing Methods}
+\subsection{Local selection and event description}
+The realtime page captures a frame immediately when analysis begins and then schedules analysis approximately every three seconds. A separate local detection loop is throttled near ten iterations per second. The frame filter first checks motion relative to a per-camera adaptive history, then computes an anomaly score from pose, face, movement, and optional transcript hints. If the score is low, the frame is withheld from the remote event action. A normal accepted frame is subject to a six-second cooldown; emergency conditions in the filter can bypass that cooldown. A separate forced-request condition is evaluated when the analysis loop runs after more than 30 seconds since the previous forced call \cite{drishtiweb}. These are scheduling and gating rules, not a measured upper bound on alert delay: browser scheduling, inference, network latency, skipped frames, and failures can extend or prevent a response.
+
+For selected frames, the server action sends the image and available local hints to a configurable OpenAI vision model; the committed default for this action is \texttt{gpt-4o}. It requests structured event fields including description, event type, dangerous-event flag, pose category, and model-reported confidence \cite{drishtiweb}. The confidence field is a model output, not a calibrated probability of correctness. Dangerous flags can trigger independent email, Telegram, and WhatsApp routes. Actual delivery depends on provider credentials and response success; operator review remains necessary.
+
+\subsection{Frame indexing and query processing}
+The Python embedding service loads \texttt{jinaai/jina-clip-v2} with a configured 1024-dimensional truncated embedding and normalizes the produced vectors. Sampled frames can be embedded and stored in Qdrant with metadata, while thumbnails are handled separately. A structural-similarity (SSIM) check suppresses sufficiently similar candidate images before some ingestion paths \cite{drishtiweb}. This limits redundant index entries by a configured rule but does not establish a measured storage reduction.
+
+For a query $q$ and indexed frame $x_i$, the retrieval path embeds both into the common space and requests vector-search candidates. With normalized embeddings $\hat e(\cdot)$, its conceptual similarity score is
+\begin{equation}
+s_i=\hat e(q)^{\mathsf T}\hat e(x_i),
+\label{eq:similarity}
+\end{equation}
+where $\hat e(\cdot)$ denotes the normalized multimodal encoder output. The current code applies a minimum score of 0.13 to text queries and 0.30 to image queries; comments explicitly call these testing values. Text-query candidates can undergo a visual rerank. If that optional reranker is unavailable or errors, the implementation returns vector-ranked candidates. A result therefore cannot be presented as visually confirmed merely because the rerank path exists \cite{drishtiweb}.
+
+\section{Configuration Analysis}
+Table~\ref{tab:configuration} and Fig.~\ref{fig:timing} report \emph{source-derived settings}. They are deliberately separated from experimental results. An ideal uninterrupted three-second timer gives 1,200 interval ticks per camera-hour ($3600/3$), plus the initial call. Actual loop executions, remote calls, and successful alerts must be measured. The six-second cooldown applies only to the normal gate; emergency and forced paths make it unsuitable as a universal call-rate bound.
+
+\begin{table}[t]
+\caption{Selected implementation settings; none is an observed performance result}
+\label{tab:configuration}
+\centering
+\begin{tabular}{p{0.58\columnwidth}r}
+\toprule
+Setting & Code value \\
+\midrule
+Analysis-loop interval & 3 s \\
+Normal filter cooldown & 6 s \\
+Forced-request condition & $>30$ s \\
+Motion threshold & 0.02 \\
+Anomaly-score threshold & 22/100 \\
+Text-query score threshold & 0.13 \\
+Image-query score threshold & 0.30 \\
+Embedding size & 1024 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.12cm,y=0.61cm, every node/.style={font=\scriptsize}]
+\draw[->] (0,0) -- (34,0) node[right]{s};
+\foreach \x in {0,10,20,30} {\draw (\x,0.08)--(\x,-0.08) node[below]{\x};}
+\node[anchor=east] at (-0.7,1) {Loop};
+\node[anchor=east] at (-0.7,2) {Cooldown};
+\node[anchor=east] at (-0.7,3) {Forced check};
+\fill[black!35] (0,0.7) rectangle (3,1.3);
+\fill[black!55] (0,1.7) rectangle (6,2.3);
+\fill[black!75] (0,2.7) rectangle (30,3.3);
+\node[anchor=west] at (3.4,1) {3};
+\node[anchor=west] at (6.4,2) {6};
+\node[anchor=west] at (30.4,3) {$>30$};
+\end{tikzpicture}
+\caption{Configured times in the realtime source, not measured response times. The forced condition is checked on loop execution and is not a 30-second alert guarantee.}
+\label{fig:timing}
+\end{figure}
+
+The numerical thresholds in Table~\ref{tab:configuration} are not comparable metrics: motion is a fraction, anomaly is a heuristic score, and search scores are vector similarities. Their effect depends on footage and should be established with held-out data and sensitivity analysis. The source comment anticipating that about 90\% of frames are filtered has no supporting measurement in the pinned revision and is excluded from Fig.~\ref{fig:timing}.
+
+\section{Evaluation Protocol and Required Evidence}
+\subsection{Study material and annotation}
+A defensible study first needs a consented or appropriately licensed set of clips covering ordinary activity and defined target events. The authors should specify event classes, camera placement, frame rate, lighting, occlusion, clip duration, and the number of independent camera-hours. Annotators should record event onset and offset, the applicable event label, and disagreement resolution. Splits must avoid near-duplicate footage from the same scene crossing development and test sets. Private footage and identities should be removed or protected according to the study's approved protocol.
+
+\subsection{Metrics and baselines}
+For live monitoring, match each predicted dangerous event to a ground-truth event within a prespecified temporal window. Report event-level precision, recall, and F1, false alerts per camera-hour, missed-event rate, and onset-to-alert delay distributions. Include unavailable-service and failed-notification cases in an end-to-end delivery metric. For retrieval, prepare labeled text and image queries and report Recall@$K$, Precision@$K$, or mean average precision at explicit values of $K$. Compare vector retrieval with and without the optional visual reranker and vary the testing score thresholds on development data only. Record per-camera scheduled-frame count, gate pass rate, remote model requests, index size, CPU/GPU memory, latency components, and API cost on specified hardware and network conditions. At least three repeated runs under fixed settings would permit variability reporting, but the final design should be chosen before viewing test results.
+
+\begin{table}[t]
+\caption{Evaluation fields required before effectiveness claims}
+\label{tab:results}
+\centering
+\begin{tabular}{p{0.58\columnwidth}p{0.3\columnwidth}}
+\toprule
+Outcome & Current status \\
+\midrule
+Labeled event count and camera-hours & TODO: measure \\
+Event precision, recall, F1 & TODO: measure \\
+False alerts per camera-hour & TODO: measure \\
+Onset-to-alert delay & TODO: measure \\
+Retrieval Recall@$K$ / mAP & TODO: measure \\
+Gate pass rate and model calls & TODO: measure \\
+Compute, storage, and API cost & TODO: measure \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:results} is an explicit record of missing measurements, not a zero-valued result. The evaluation should test night scenes, crowding, occlusion, camera motion, network interruptions, model-service failures, and notification-provider failures. All model identifiers, prompts, thresholds, code revisions, hardware, and timestamps should be archived with the resulting aggregate data.
+
+\section{Limitations and Responsible Use}
+The pinned repositories provide implementation evidence but no controlled detection benchmark, deployment trial, calibration study, or proof of response reliability. Frame selection can miss a brief event; remote model descriptions can be inaccurate; visual reranking can silently fall back to vector ranking; and a stored vector or alert row does not prove that a complete video record is retained. The upload page samples local video, while separate analyze/upload API routes contain mock or placeholder behavior \cite{drishtiweb}. The mobile prototype has mock and demonstration paths \cite{drishtimobile}. These boundaries should appear in operator documentation and future experiments.
+
+Camera monitoring also raises consent, access-control, retention, and disparate-error concerns. A future field study should obtain permission for its footage, minimize retained personal data, document who can view images and alerts, and report errors by relevant scene conditions and groups where an ethical, sufficiently powered assessment is possible. Dangerous-event labels should prompt human verification rather than automatic punitive action. No legal compliance or demographic fairness conclusion is asserted for the present prototype.
+
+\section{Conclusion}
+DRISHTI AI joins a browser-side frame gate, remote event description, multimodal frame indexing, vector retrieval, and configurable alerts in one prototype architecture. The source-derived analysis identifies its scheduling and search settings while showing why those settings cannot be read as measured detection quality or response time. The next research step is a permissioned, labeled evaluation that measures both event monitoring and retrieval under realistic camera and service conditions. Until that study is complete, the appropriate claim is that the processing paths exist and can be tested, not that they deliver a quantified safety benefit.
+
+\section*{Acknowledgment}
+The authors thank Dr. Gaganjot Kaur for mentorship.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
