@@ -1,0 +1,34 @@
+{
+  "revision": "c508ad9dc9d49997286293a27ac3cb1b7ea41cb4",
+  "method": "Deterministic synthetic frames; filter only; 120 opportunities at simulated 3 s intervals; 160x90 RGBA; 20 timed repetitions after warmup",
+  "runtime": "v26.13.1",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12450H",
+  "outcomes": [
+    {
+      "name": "static",
+      "opportunities": 120,
+      "sent": 0,
+      "blocked": 120,
+      "reasons": { "no_motion": 120 }
+    },
+    {
+      "name": "motion_only",
+      "opportunities": 120,
+      "sent": 1,
+      "blocked": 119,
+      "reasons": { "no_motion": 1, "send": 1, "low_score": 118 }
+    },
+    {
+      "name": "fall_fixture",
+      "opportunities": 120,
+      "sent": 119,
+      "blocked": 1,
+      "reasons": { "no_motion": 1, "send": 119 }
+    }
+  ],
+  "timings": [
+    { "name": "static", "median_filter_ms_per_120": 110.626 },
+    { "name": "motion_only", "median_filter_ms_per_120": 110.494 },
+    { "name": "fall_fixture", "median_filter_ms_per_120": 112.042 }
+  ]
+}
