@@ -1,0 +1,19 @@
+\begin{figure}[!t]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\draw[flow] (0,0)--(6.7,0);
+\node[lab,below]at(3.35,-1.5){Configuration};
+\draw[flow] (0,0)--(0,3.4) node[lab,above]{US\$ per call ($\times10^{-4}$)};
+\foreach \v/\y in {0/0,1/.62,2/1.24,3/1.86,4/2.48,5/3.1}{\draw[gray!30,line width=.6pt](0,\y)--(6.5,\y);\node[lab,left] at (0,\y){\v};}
+% scale: 1 unit on axis = 0.0001 USD; bar height in cm = value_in_units * 0.62
+\draw[fill=red!60,draw=red!75!black,line width=.6pt](.75,0)rectangle(1.65,1.30);
+\draw[fill=red!60,draw=red!75!black,line width=.6pt](2.95,0)rectangle(3.85,2.67);
+\draw[fill=red!60,draw=red!75!black,line width=.6pt](5.15,0)rectangle(6.05,.12);
+\node[lab,above]at(1.2,1.30){0.00021};
+\node[lab,above]at(3.4,2.67){0.00043};
+\node[lab,above]at(5.6,.12){0.00002};
+\node[lab,below,text width=1.7cm,align=center]at(1.2,-.25){Hosted gpt-4o};
+\node[lab,below,text width=1.7cm,align=center]at(3.4,-.25){Hosted gpt-4o-mini};
+\node[lab,below,text width=1.7cm,align=center]at(5.6,-.25){Local Qwen2.5-VL-7B (AWQ)};
+\end{tikzpicture}
+\caption{Modelled cost per interpretation call (image input only, Table~\ref{tab:cost}). The hosted mini model costs more per image than the hosted flagship under model-specific token accounting; local quantized interpretation is cheapest by an order of magnitude.}
+\label{fig:costchart}\end{figure}

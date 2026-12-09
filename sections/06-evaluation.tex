@@ -64,6 +64,7 @@ Forced-only opportunities & 110 & 52\\
 Long-run forced rate (per hour) & 109.09 & 51.43\\\bottomrule
 \end{tabular}
 \end{table}
+\input{figures/requests}
 
 Let $G$ be gate-accepted opportunities and $B$ forced opportunities over a fixed schedule. The number selected by their union is
 \begin{equation}
@@ -115,6 +116,7 @@ Hosted \texttt{gpt-4o-mini} & 2833 & 0.00043 & 0.43 & 0.047\\
 Local Qwen2.5-VL-7B (AWQ) & -- & 0.00002 & 0.02 & 0.002\\\bottomrule
 \end{tabular}
 \end{table}
+\input{figures/costchart}
 
 The bill must include all successful and charged failed requests, retrieval review, chat, and summaries. Provider notification fees, hardware, storage, electricity, and network costs are separate terms. Populating \eqref{eq:tokens} with recorded usage refines these modelled values without changing the accounting structure. The local figure is electricity only: at an assumed \SI{150}{\watt} draw and \SI{3}{\second} per inference, one call consumes \SI{0.125}{\watt\hour}, about US\$0.00002 at US\$0.15 per \si{\kwh}. Local interpretation is therefore roughly an order of magnitude cheaper per call than the hosted baseline and about twenty times cheaper than the hosted mini model, whose image-token accounting outweighs its lower token price; hardware amortization is excluded from all three rows.
 
@@ -149,6 +151,7 @@ Table~\ref{tab:energy} evaluates \eqref{eq:energy} at explicitly assumed constan
 10 & 0.24\\25 & 0.60\\50 & 1.20\\100 & 2.40\\\bottomrule
 \end{tabular}
 \end{table}
+\input{figures/energy}
 Reduced remote requests alone do not establish local energy savings: perception and embedding add local work, and provider-side energy lies outside a local wall meter. Matched configurations require equal footage, duration, and a declared quality target.
 
 \section{End-To-End Evaluation Protocol}

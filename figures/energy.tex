@@ -1,11 +1,20 @@
 \begin{figure}[!t]\centering
-\begin{tikzpicture}[x=.052cm,y=1.1cm]
-\draw[->] (0,0)--(110,0) node[below left,font=\footnotesize]{Assumed constant power (W)};
-\draw[->] (0,0)--(0,2.8) node[above right,font=\footnotesize]{Energy in 24 h (kWh)};
-\foreach \x/\y in {10/.24,25/.6,50/1.2,100/2.4}{\fill (\x,\y) circle (2pt);\draw (\x,0)--(\x,-.05) node[below,font=\scriptsize]{\x};}
-\foreach \y in {.6,1.2,1.8,2.4}{\draw (-1,\y)--(1,\y);\node[left,font=\scriptsize] at (0,\y){\y};}
-\draw[thick] (0,0)--(100,2.4);
-\node[font=\footnotesize,align=center] at (58,2.3){Calculated sensitivity\\\textbf{not device measurements}};
+\begin{tikzpicture}[x=1cm,y=1.15cm]
+\draw[flow] (0,0)--(6.7,0) node[lab,below]{Assumed constant power (W)};
+\draw[flow] (0,0)--(0,2.9) node[lab,above]{Energy in 24 h (kWh)};
+\foreach \v/\y in {0/0,0.6/.69,1.2/1.38,1.8/2.07,2.4/2.76}{\draw[gray!30,line width=.6pt](0,\y)--(6.5,\y);\node[lab,left] at (0,\y){\v};}
+\draw[fill=red!60,draw=red!75!black,line width=.6pt](.55,0)rectangle(1.35,.276);
+\draw[fill=red!60,draw=red!75!black,line width=.6pt](2.15,0)rectangle(2.95,.69);
+\draw[fill=red!60,draw=red!75!black,line width=.6pt](3.75,0)rectangle(4.55,1.38);
+\draw[fill=red!60,draw=red!75!black,line width=.6pt](5.35,0)rectangle(6.15,2.76);
+\node[lab,above]at(.95,.276){0.24};
+\node[lab,above]at(2.55,.69){0.60};
+\node[lab,above]at(4.15,1.38){1.20};
+\node[lab,above]at(5.75,2.76){2.40};
+\node[lab,below]at(.95,-.12){10};
+\node[lab,below]at(2.55,-.12){25};
+\node[lab,below]at(4.15,-.12){50};
+\node[lab,below]at(5.75,-.12){100};
 \end{tikzpicture}
-\caption{Static energy sensitivity from (\ref{eq:energy}). The assumed power values are illustrative inputs; no hardware or DRISHTI AI energy result is inferred from this line.}
+\caption{Calculated energy over \SI{24}{\hour} at assumed constant loads, evaluating (\ref{eq:energy}) as tabulated in Table~\ref{tab:energy}.}
 \label{fig:energy}\end{figure}
