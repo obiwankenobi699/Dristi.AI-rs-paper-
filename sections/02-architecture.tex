@@ -1,12 +1,26 @@
-\section{METHODOLOGY AND SYSTEM ARCHITECTURE}
+\section{Methodology}
+\label{sec:method}
 \subsection{Evidence and Revision Control}
-The audit treats executable code at the two pinned commits as the primary evidence for current behavior. Architecture notes, version histories, decisions, and bug reports are used to locate relevant modules and explain design intent. When a comment and an executable statement disagree, the statement defines the implementation account. This matters for model identifiers: several documentation headings name a smaller remote model, while both the live action and search reranker default to \texttt{gpt-4o} through configuration. The chat route separately specifies \texttt{gpt-4o-mini} \cite{drishtiweb}.
+The audit treats executable code at the two pinned commits as the primary evidence for current behavior. Architecture notes, version histories, decisions, and bug reports are used to locate relevant modules and explain design intent. When a comment and an executable statement disagree, the statement defines the implementation account. This matters for model identifiers: several documentation headings name a smaller remote model, while both the live action and search reranker default to \texttt{gpt-4o} through configuration. The chat route separately specifies \texttt{gpt-4o-mini} \cite{drishtiweb,drishtimobile}.
 
 Each finding is classified as implemented, configuration-dependent, prototype, planned, documented but unverified, or measured. ``Implemented'' means that a code path exists. ``Configuration-dependent'' means it requires a configured source, service, model, or provider. ``Measured'' is reserved for a recorded experiment with stated inputs and boundaries. The accompanying evidence map links findings to source files and records disagreements between executable behavior and documentation. Local uncommitted product changes are excluded from the baseline.
 
-The supplied architecture proposal describes a future detector/tracker, learned camera baseline, operator-feedback training loop, and cross-camera correlation. These ideas inform the discussion of future work but are not substituted for the implemented BlazeFace/MoveNet and heuristic-filter path. The supplied sample paper is used as a structural reference only; its subject, authorship statements, numerical claims, and ethical declarations do not establish facts about this system.
+Table~\ref{tab:evidence} gives executable provenance at revision \texttt{c508ad9}; paths are relative to the product tree. Executed rows refer to the isolated regression harness, not a deployed service.
+\begin{table*}[!t]
+\caption{Evidence Map at Revision \texttt{c508ad9}}
+\label{tab:evidence}\centering\footnotesize
+\begin{tabular}{L{3.2cm}L{10.2cm}L{2cm}}
+\toprule Claim & File::Function & Verified By\\\midrule
+Gate ordering & \texttt{lib/frame-filter.ts::FrameFilter.shouldSend} & Executed\\
+Duplicate rejection / force & \texttt{scripts/routers/embed.py::embed\_frame}; \texttt{scripts/services/dedup\_service.py::FrameDedup.is\_duplicate} & Executed\\
+2000-point retention & \texttt{scripts/services/qdrant\_service.py::prune} & Executed\\
+Versioned query cache & \texttt{scripts/routers/search.py::search}, \texttt{\_ck}; \texttt{scripts/services/qdrant\_service.py::upsert} & Executed\\
+Remote event interpretation & \texttt{app/pages/realtimeStreamPage/actions.ts::analyzeFrame} & Read only\\
+DVR peer connection & \texttt{lib/streams/dvr.ts::createDvrStream} & Read only\\\bottomrule
+\end{tabular}
+\end{table*}
 
-\subsection{Deployment and Process Boundaries}
+\subsection{System Architecture and Process Boundaries}
 The application has a Next.js web process and a Python FastAPI process. The browser decodes displayed video, maintains local inference state, and schedules analysis. Next.js exposes server actions and application routes for interpretation, notifications, persistence, and proxy access. FastAPI exposes embedding, retrieval, system, and stream functions. MediaMTX supplies the DVR streaming endpoint, with FFmpeg in the configured transcoding path. Figure~\ref{fig:architecture} makes the distinction between media transport, selected-image requests, and stored results explicit.
 
 \input{figures/architecture}
@@ -19,7 +33,7 @@ State is divided across stores. SQLite contains alert, clip, and conversation re
 Table~\ref{tab:pipelines} enumerates the principal workflows. A pipeline is defined here by its input, decision stages, and observable output; it need not run as a separate operating-system process. This definition avoids counting interface pages as independent inference algorithms. The live and search paths share stored metadata and model-derived descriptions, but they have different completion conditions.
 
 \begin{table*}[!t]
-\caption{Implemented workflows and their evidence boundaries}
+\caption{Implemented Workflows And Their Evidence Boundaries}
 \label{tab:pipelines}
 \centering\footnotesize
 \begin{tabular}{L{2.5cm}L{4.4cm}L{4.4cm}L{4.2cm}}
@@ -27,24 +41,20 @@ Table~\ref{tab:pipelines} enumerates the principal workflows. A pipeline is defi
 Workflow & Input and principal stages & Observable output & Status and boundary\\
 \midrule
 Camera acquisition & Webcam permission or configured DVR; browser media stream & Video track available to canvas & Implemented; DVR transport is configuration-dependent\\
-Single-stream monitoring & Local hints; 3-s analysis opportunities; gate or forced check; remote decision & Session timeline and notable events & Implemented; model access required\\
-Multi-camera monitoring & Shared local models; per-slot filter; 10-s opportunities & Per-camera events and counters & Implemented; concurrent capacity unmeasured\\
+Single-stream monitoring & Local hints; \SI{3}{\second} analysis opportunities; gate or forced check; remote decision & Session timeline and notable events & Implemented; model access required\\
+Multi-camera monitoring & Shared local models; per-slot filter; \SI{10}{\second} opportunities & Per-camera events and counters & Implemented; concurrent capacity unmeasured\\
 Image ingestion & Selected image; embedding; conditional SSIM; thumbnail/vector write & Stored point or duplicate response & Implemented; model and storage required\\
 Text/image retrieval & Validation; query vector; metadata filter; optional text rerank & Ranked image candidates & Implemented; testing thresholds\\
 Alert delivery & Dangerous event; channel-specific HTTP requests & Provider responses & Configuration-dependent; receipt unverified\\
 Operator assistance & Supplied events or key moments; remote text generation & Chat answer or summary & Implemented; no independent video reinspection\\
-Upload analysis & Browser file/seek; 3-s image samples; separate action & Key moments and optional clip record & Partial workflow; placeholder API routes remain\\
+Upload analysis & Browser file/seek; \SI{3}{\second} image samples; separate action & Key moments and optional clip record & Partial workflow; placeholder API routes remain\\
 Mobile capture & Expo camera; model helper; local notifications & Live/demo events & Prototype; mock fallback and placeholder login\\
 Health/retention & Service probes; database/index maintenance & Readiness indicators and bounded stores & Implemented; not an accuracy or uptime benchmark\\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-The inventory provides a test boundary for every claimed function. Acquisition succeeds when a usable video track reaches the browser, not when a source name appears in a selector. Ingestion succeeds when the vector/thumbnail pair is available, not when a browser request is initiated. Retrieval succeeds operationally when the service returns valid results; relevance is a separate annotated judgment. Notification delivery requires evidence beyond the model's danger flag.
-
 \subsection{Data Objects and Temporal Meaning}
 Four object types connect the system. A captured image is a transient observation. An interpreted event contains a description, category, danger flag, pose category, and model-reported confidence. An indexed point contains a vector and searchable payload. A clip record describes a recording or upload and may refer to a media location. Treating these objects as interchangeable would overstate the completeness of the evidence archive.
 
 Time has several meanings in the implementation. The live caller captures a session-relative timestamp before waiting for the remote response. Persistence also records a wall-clock creation timestamp. The index stores the supplied timestamp and its own creation time. These values answer different questions: when the observation was sampled, when it was processed, and when it was stored. A cross-camera incident system would require a common capture-time convention and clock-error treatment, neither of which follows from storing a camera identifier.
-
-The source uses identifiers for individual alert rows and vector points. Independent writes can create multiple records associated with one apparent incident. A future event identifier could join these records, but the current paper does not assume a transactional incident object across SQLite, Qdrant, the thumbnail directory, and notification providers. Figure~\ref{fig:stores} later shows these distinct lifetimes.

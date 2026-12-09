@@ -11,5 +11,5 @@
 \draw[flow](danger.south)--(email.north);\draw[flow](danger.south)--(tel.north);\draw[flow](danger.south)--(wa.north);
 \draw[flow,dashed](email.south)--(receipt.north west);\draw[flow,dashed](tel)--(receipt);\draw[flow,dashed](wa.south)--(receipt.north east);
 \end{tikzpicture}
-\caption{Alert stages have separate success conditions. Dashed arrows identify delivery outcomes that are not established by a successful model decision or route response. The implementation does not provide an atomic transaction across channels.}
+\caption{Retained dangerous events trigger independent Email, Telegram, and WhatsApp notification attempts.}
 \label{fig:alerts}\end{figure}

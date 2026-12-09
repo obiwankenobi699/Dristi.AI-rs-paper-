@@ -1,4 +1,5 @@
-\section{INDEXING AND MULTIMODAL RETRIEVAL}
+\section{Indexing and Multimodal Retrieval}
+\label{sec:retrieval}
 \subsection{Selection of Images for the Index}
 The searchable image collection is produced by two related paths: eligible background coverage images and selected event images. In both live modes, the analysis counter advances before the gate decision. The fourth-opportunity coverage branch is reached only after the filter or forced check accepts the opportunity, and it additionally requires pose keypoints. It is therefore incorrect to describe the branch as indexing every fourth incoming camera frame, or as independently preserving all scenes excluded from remote interpretation \cite{drishtiweb}.
 
@@ -18,6 +19,7 @@ For an accepted image, the service writes a thumbnail and upserts its vector and
 The thumbnail generator preserves aspect ratio within a 512-by-288 bounding box and encodes JPEG at quality 80. The stored payload includes camera identifier, supplied timestamp, description, creation time, danger flag, event type, pose category, face visibility, person detection, and motion score. These metadata values come from the caller or model interpretation. They should not be treated as independently verified annotations when computing retrieval accuracy.
 
 \subsection{Text and Image Query Paths}
+Figure~\ref{fig:retrieval} shows the cache, encoding, and review branches.
 The search endpoint accepts text, an image, or both. It rejects an empty request, applies text-pattern checks where text is supplied, and returns a distinct empty-index response when no indexed images exist. If an image is supplied, image embedding takes precedence over text embedding. Otherwise, a keyword-expansion function can append a category-related phrase to the text before encoding. This function is a fixed substring mapping, not a learned query-understanding model.
 
 A normalized query vector $\hat e(q)$ is compared with stored normalized vectors $\hat e(x_i)$. The cosine similarity is
@@ -34,14 +36,10 @@ For a requested result count $K$ and index size $N$, the vector query requests u
 
 \input{figures/retrieval}
 
-Figure~\ref{fig:retrieval} shows the query branches. When the reviewer returns a valid all-false list, the result can be empty. When the optional reviewer is unavailable or its response is malformed, the code returns vector candidates. These cases have different meanings: successful rejection is evidence of the reviewer's decision, whereas fallback means that review did not complete. The baseline response does not provide a comprehensive provenance record for that distinction. An evaluation harness should record whether visual review ran, failed, or was skipped, rather than treating every returned thumbnail as confirmed.
-
-The candidate payload exposes a distance calculated as $1-s_i$, while thresholds operate on similarity. These are two representations of the same ranking, but the direction reverses: smaller distance is better and larger similarity is better. Documentation and plots should name the quantity explicitly. A threshold copied between these quantities without conversion would produce an invalid comparison.
+When the reviewer returns a valid all-false list, the result can be empty. When the optional reviewer is unavailable or its response is malformed, the code returns vector candidates. These cases have different meanings: successful rejection is evidence of the reviewer's decision, whereas fallback means that review did not complete. The baseline response does not provide a comprehensive provenance record for that distinction. An evaluation harness should record whether visual review ran, failed, or was skipped, rather than treating every returned thumbnail as confirmed.
 
 \subsection{Caching and Index Evolution}
-Text-only successful results can be stored in a least-recently-used cache with a 600-s time-to-live and a maximum of 100 entries. Image queries bypass this cache. Its key includes normalized text, camera/danger filters, requested result count, and an index-version value. Vector mutations update that version, so an old cached result is not reused under the new version. This protects against a simple stale-result case, but also means that frequent ingestion can lower the hit rate of repeated queries.
-
-Cold and warm retrieval therefore need separate measurements. A repeated query served from cache skips embedding, vector search, and remote review, whereas a cold query performs those stages. Averaging the two without a declared workload makes a query-latency number difficult to reproduce. The stored cache entries also do not turn generated descriptions into verified facts; caching preserves an answer, including any uncertainty or error already present in it.
+Text-only successful results can be stored in a least-recently-used cache with a \SI{600}{\second} time-to-live and a maximum of 100 entries. Image queries bypass this cache. Its key includes normalized text, camera/danger filters, requested result count, and an index-version value. Vector mutations update that version, so an old cached result is not reused under the new version. This protects against a simple stale-result case, but also means that frequent ingestion can lower the hit rate of repeated queries.
 
 \subsection{Retention and Evidence Completeness}
 The Qdrant service prunes the collection to a default maximum of 2000 points after ingestion, removing the oldest creation-time entries and corresponding thumbnails. This is a count bound, not a guarantee of a fixed number of days of searchable history. A high accepted-image rate shortens the retained time span; a low rate lengthens it. Since the collection is shared, one active camera can consume a larger fraction of the capacity.

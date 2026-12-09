@@ -1,13 +1,17 @@
 \begin{figure}[!t]\centering
-\begin{tikzpicture}[node distance=6mm]
-\node[box,text width=6.7cm] (in) {Eligible coverage image or selected event image};
-\node[box,text width=6.7cm,below=of in] (emb) {Decode image; compute 1024-dimensional vector\\prepare JPEG thumbnail and hash};
-\node[decision,text width=3.5cm,below=of emb] (dup) {Not forced and SSIM $>0.95$?};
-\node[box,text width=3.5cm,below=of dup] (store) {Write thumbnail + vector payload\\update camera reference; prune};
-\node[box,text width=1.3cm] (skip) at (3.2,-3.05) {Skip new storage};
-\draw[flow](in)--(emb);\draw[flow](emb)--(dup);
-\draw[flow](dup)--node[lab,left]{no}(store);
-\draw[flow](dup.east)--node[lab,above]{yes}(skip.west);
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,text width=6.5cm] (in) at (0,0) {Image: decode, embed, prepare thumbnail + hash};
+\node[decision,text width=3cm] (dup) at (-.7,-1.3) {Not forced and\\SSIM $>0.95$?};
+\node[box,text width=1.2cm] (skip) at (2.6,-1.3) {Return skipped};
+\node[box,text width=3cm] (write) at (-.7,-2.7) {Write thumbnail; upsert vector};
+\node[decision,text width=2.6cm] (ok) at (-.7,-4.0) {Write succeeds?};
+\node[box,text width=1.5cm] (fail) at (2.5,-4.0) {Remove thumbnail;\\return error};
+\node[box,text width=3cm] (ref) at (-.7,-5.4) {Update camera reference};
+\node[box,text width=3cm] (out) at (-.7,-6.6) {Release lock; prune; return stored};
+\draw[flow](in.south)-|(dup.north);\draw[flow](dup)--node[lab,above]{yes}(skip);
+\draw[flow](dup)--node[lab,left]{no}(write);\draw[flow](write)--(ok);
+\draw[flow](ok)--node[lab,above]{no}(fail);\draw[flow](ok)--node[lab,left]{yes}(ref);\draw[flow](ref)--(out);
+\node[draw=linkblue,dashed,fit=(dup)(write)(ok)(ref),inner sep=3mm,label={[font=\scriptsize,rotate=90]left:Per-camera lock}] {};
 \end{tikzpicture}
-\caption{Ingestion order. Duplicate rejection can reduce stored points, but the embedding computation has already occurred. Forced requests bypass SSIM rejection. The per-camera guard covers the duplicate check and storage update.}
+\caption{Ingestion holds a per-camera lock across duplicate checking and storage update, with cleanup on write failure.}
 \label{fig:ingestion}\end{figure}

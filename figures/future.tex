@@ -7,6 +7,7 @@
 \node[box,dashed,text width=7cm] (train) at (6,-2) {Curated training set $\rightarrow$ held-out validation\\versioned model and index $\rightarrow$ staged rollout / rollback};
 \draw[flow,dashed](edge)--(segments);\draw[flow,dashed](segments)--(cloud);\draw[flow,dashed](cloud)--(review);
 \draw[flow,dashed](review.south)|-(train.east);\draw[flow,dashed](train.west)-|(edge.south);
+\node[font=\scriptsize] at (6,-3) {Dashed boxes and arrows: proposed, unimplemented paths};
 \end{tikzpicture}
-\caption{Proposed extension derived from the supplied architecture brief. All dashed blocks are future work, not implemented or measured capabilities at the pinned baseline. Operator acknowledgment alone is insufficient as a training label.}
+\caption{The proposed edge/cloud extension requires new training, temporal grouping, and validation paths.}
 \label{fig:future}\end{figure*}

@@ -1,21 +1,26 @@
 \begin{figure}[!t]\centering
-\begin{tikzpicture}[node distance=6mm]
-\node[box,text width=4.4cm] (frame) {Scheduled canvas observation + latest hints};
-\node[decision,text width=3cm,below=of frame] (motion) {Warmup complete and motion $\geq0.02$?};
-\node[decision,text width=3cm,below=of motion] (score) {Heuristic score $\geq22$?};
-\node[decision,text width=3cm,below=of score] (cool) {Emergency condition or cooldown elapsed?};
-\node[box,text width=3cm,below=of cool] (accept) {Filter accepts};
-\node[box,text width=1.3cm] (reject) at (3.2,-3.1) {Filter rejects};
-\node[box,text width=6.6cm,below=8mm of accept] (union) {Caller: filter accepts \textbf{OR} forced check is due\\$\rightarrow$ attempt capture and remote interpretation};
-\draw[flow](frame)--(motion);
-\draw[flow](motion)--node[lab,right]{yes}(score);
-\draw[flow](score)--node[lab,right]{yes}(cool);
-\draw[flow](cool)--node[lab,right]{yes}(accept);
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,text width=6.4cm] (start) at (0,0) {Scheduled observation + latest hints};
+\node[decision,text width=2.5cm] (warm) at (-.8,-1.1) {Warmup\,$\geq\SI{1.5}{\second}$?};
+\node[decision,text width=2.5cm] (motion) at (-.8,-2.5) {Motion\,$\geq0.02$?};
+\node[decision,text width=2.5cm] (score) at (-.8,-3.9) {Score\,$\geq22$?};
+\node[decision,text width=2.7cm] (cool) at (-.8,-5.5) {Cooldown\,$\geq\SI{6}{\second}$\\or low-body / keyword\\or score\,$\geq85$?};
+\node[box,text width=1.15cm] (reject) at (2.65,-3.9) {Filter rejects};
+\node[decision,text width=1.5cm] (forced) at (2.5,-6.1) {Forced check due?};
+\node[box,text width=2.5cm] (capture) at (-.8,-7.5) {Attempt capture\\and interpretation};
+\node[box,text width=1.3cm] (skip) at (2.5,-8.0) {Skip request};
+\draw[flow](start.south)-|(warm.north);
+\draw[flow](warm)--node[lab,left]{yes}(motion);
+\draw[flow](motion)--node[lab,left]{yes}(score);
+\draw[flow](score)--node[lab,left]{yes}(cool);
+\draw[flow](cool)--node[lab,left]{yes}(capture);
+\draw[flow](warm.east)-|node[lab,pos=.25,above]{no}(reject.north);
 \draw[flow](motion.east)-|node[lab,pos=.25,above]{no}(reject.north);
-\draw[flow](score.east)--node[lab,above]{no}(reject.west);
-\draw[flow](cool.east)-|node[lab,pos=.25,above]{no}(reject.south);
-\draw[flow](accept)--(union);
-\draw[flow,dashed](reject.east)--++(.45,0)|-(union.east);
+\draw[flow](score)--node[lab,above]{no}(reject);
+\draw[flow](cool.east)--++(.25,0)|-node[lab,pos=.3,right]{no}(reject.south);
+\draw[flow](reject)--(forced);
+\draw[flow](forced.west)--++(-.2,0)|-node[lab,pos=.7,above]{yes}(capture.east);
+\draw[flow](forced)--node[lab,right]{no}(skip);
 \end{tikzpicture}
-\caption{Live selection logic. Rejection skips remote interpretation unless the independent forced-check condition overrides it. Emergency conditions bypass the cooldown, but do not bypass the earlier motion gate.}
+\caption{Ordered gate decisions and the independent forced-check route to capture.}
 \label{fig:gate}\end{figure}

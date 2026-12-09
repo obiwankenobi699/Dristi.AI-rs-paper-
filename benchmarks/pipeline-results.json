@@ -1,0 +1,50 @@
+{
+  "commit": "c508ad9dc9d49997286293a27ac3cb1b7ea41cb4",
+  "python": "3.12.12",
+  "boundary": "Actual pinned routers, SSIM, local Qdrant and cache; deterministic encoder; no HTTP server or remote model",
+  "dependencies": {
+    "numpy": "2.5.5",
+    "Pillow": "13.0.0",
+    "scikit-image": "0.26.0",
+    "qdrant-client": "1.20.0",
+    "fastapi": "0.166.0",
+    "pydantic": "2.14.4"
+  },
+  "source_sha256": {
+    "routers/embed.py": "78dc1e813cb030bde426240f999f42ee916e797f3485b5bc357f3ff25d16a8b7",
+    "routers/search.py": "7f75cc8fd9e3e1c26cd4a9df15c2301d790e3af3a5e1b18972cd50e5a237c6cf",
+    "models/embed.py": "a98de890961999700c8a7d34dcfa70f7b8bf3dd09dd646f23a148521d5a428e1",
+    "models/search.py": "4767e31fb5d14addb6a2968f873d9100f075a3064d6c2cd9bd26ce7ec2196ffc",
+    "services/dedup_service.py": "532b345047a09c781d84743f2028893418255a5f10cc508fae6b0d118e94bacc",
+    "services/qdrant_service.py": "c54d8e641cdd1dd3c6b22ed227a6acb4a0fac0d21c9f485730059c7c088396dd"
+  },
+  "tests": [
+    {
+      "name": "duplicate_skipped_ssim_gt_095",
+      "status": "PASS",
+      "ssim": 1.0,
+      "points_after": 1,
+      "encoder_calls": 2
+    },
+    {
+      "name": "force_bypasses_ssim",
+      "status": "PASS",
+      "points_after": 2
+    },
+    {
+      "name": "ingest_invalidates_cache_key",
+      "status": "PASS",
+      "warm_skips_encoding": true,
+      "next_query_reencodes": true,
+      "old_entry_physically_retained": true
+    },
+    {
+      "name": "prune_at_2000",
+      "status": "PASS",
+      "before": 2001,
+      "after": 2000,
+      "oldest_point_and_thumbnail_removed": true,
+      "newest_retained": true
+    }
+  ]
+}

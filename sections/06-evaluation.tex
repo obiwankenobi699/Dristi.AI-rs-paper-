@@ -1,16 +1,15 @@
-\section{DETERMINISTIC RESULTS AND RESOURCE ANALYSIS}
+\section{Deterministic Results and Resource Analysis}
+\label{sec:results}
 \subsection{Evaluation Layers}
 The evidence is organized into three layers. The first executes the pinned filter on deterministic fixtures and reports its decisions. The second computes consequences of source constants under explicit timing and workload assumptions. The third compares the system's tasks and measurement boundaries with published work. Only the first is a software experiment on the filter. None is a completed measurement of event accuracy, provider delivery, or whole-system energy.
 
-This separation addresses a common ambiguity in implementation papers: an authoritative reference does not make a locally unmeasured quantity measured. Published detector speed, vendor token price, and an observed application request count can contribute to an analysis, but each must keep its original units and scope. The tables below identify which entries are measured fixture outcomes, calculated values, or externally reported results.
-
 \subsection{Reproducible Filter Test}
-The existing benchmark loads \texttt{lib/frame-filter.ts} directly from the pinned Git revision, transpiles it with the product repository's TypeScript dependency, and runs it in an isolated JavaScript context with a simulated clock. Each scenario contains 120 opportunities separated by 3 s of simulated time. Canvas input is represented by deterministic 160-by-90 RGBA arrays. The scenarios are an unchanged image, alternating black/white images with no pose, and alternating images with repeated low-body pose hints.
+The existing benchmark loads \texttt{lib/frame-filter.ts} directly from the pinned Git revision, transpiles it with the product repository's TypeScript dependency, and runs it in an isolated JavaScript context with a simulated clock. Each scenario contains 120 opportunities separated by \SI{3}{\second} of simulated time. Canvas input is represented by deterministic 160-by-90 RGBA arrays. The scenarios are an unchanged image, alternating black/white images with no pose, and alternating images with repeated low-body pose hints.
 
 The test has no physical camera, face detector, pose estimator, remote interpretation, database, or notification provider. The pose is a supplied fixture rather than a MoveNet prediction. Exact assertions require the three acceptance counts in Table~\ref{tab:fixture}. Timed repetitions recorded by the harness are not used as end-to-end latency claims because its canvas and clock are simulated and most system stages are absent.
 
 \begin{table}[!t]
-\caption{Measured filter decisions on deterministic fixtures}
+\caption{Measured Filter Decisions On Deterministic Fixtures}
 \label{tab:fixture}\centering\footnotesize
 \begin{tabular}{L{3.5cm}rrr}
 \toprule Fixture & Opportunities & Accepted & Rejected\\\midrule
@@ -24,31 +23,35 @@ The unchanged sequence exercises motion rejection. The alternating sequence init
 
 The main result is that the filter is selective in a fixture-dependent way, including cases where nearly every opportunity is accepted. Thus the comment expecting roughly 90\% filtering cannot serve as an observed system statistic. The experiment also excludes the forced wrapper, which can submit images even when the filter rejects every opportunity. Applying the static fixture's zero acceptance to API cost would therefore be incorrect.
 
+\paragraph{Storage and cache regression contracts.}
+\texttt{benchmarks/pipeline-tests.py} extracts the pinned Python modules into a temporary directory and executes the actual ingestion router, SSIM implementation, local Qdrant service, and search-cache code. A deterministic 1024-dimensional encoder and an unavailable-reviewer fallback isolate these contracts from model downloads and provider calls. All four tests passed: identical images gave SSIM $=1>0.95$ and left one point; forcing that image created a second point; pruning 2001 points retained 2000 and removed the oldest point and thumbnail; ingestion changed the cache key and the next identical query recomputed its embedding. The preceding warm query reused the cache. Old-version entries remain physically present until eviction; invalidation means they cannot be reused with the new key. Dependency versions and source hashes accompany the output.
+
+The requested real-input experiment requires a permissioned \SIrange{10}{15}{\minute} recording split into empty, walking, sitting, and crouching conditions. It must run actual BlazeFace, MoveNet, and the gate, recording accepted opportunities divided by all opportunities per condition. These real-input fractions are not measured in the present artifact. Figure~\ref{fig:regression} plots only the executed synthetic gate outcomes.
+\input{figures/regression}
+
 \subsection{Exact-Grid Scheduling Analysis}
-Let $\Delta$ denote the analysis interval and $F$ the strict forced-check threshold, both in seconds. If callbacks occur on an exact grid, the first eligible forced interval is
+Let $\Delta$ denote the analysis interval and $\theta_F$ the strict forced-check threshold, both in seconds. If callbacks occur on an exact grid, the first eligible forced interval is
 \begin{equation}
- T_F=\Delta\left(\left\lfloor F/\Delta\right\rfloor+1\right).
+ T_F=\Delta\left(\left\lfloor \theta_F/\Delta\right\rfloor+1\right).
 \label{eq:forced}
 \end{equation}
-Equation (\ref{eq:forced}) follows from selecting the smallest positive integer multiple of $\Delta$ that is strictly greater than $F$. It yields 33 s for single-stream mode and 70 s per multi-camera slot. These are ideal-grid derivations, not runtime guarantees.
+Equation (\ref{eq:forced}) follows from selecting the smallest positive integer multiple of $\Delta$ that is strictly greater than $\theta_F$. It yields \SI{33}{\second} for single-stream mode and \SI{70}{\second} per multi-camera slot. These are ideal-grid derivations, not runtime guarantees.
 
 For a half-open interval $[0,H)$ with an initial forced opportunity at zero, the forced-only count is $\lceil H/T_F\rceil$. The all-opportunities count is $\lceil H/\Delta\rceil$. Table~\ref{tab:schedule} uses $H=3600$ s, assumes that every selected capture succeeds, and excludes retries, callback delays, and gate-selected calls in the forced-only case. Four active multi-camera slots scale the per-slot counts to 1440 all-opportunity calls or 208 forced-only calls in this ideal first hour.
 
 \begin{table}[!t]
-\caption{Calculated first-hour request opportunities on exact grids}
+\caption{Calculated First-Hour Request Opportunities On Exact Grids}
 \label{tab:schedule}\centering\footnotesize
 \begin{tabular}{L{3.5cm}rr}
 \toprule Quantity & Single stream & Multi slot\\\midrule
 Analysis interval $\Delta$ (s) & 3 & 10\\
-Strict threshold $F$ (s) & 30 & 60\\
+Strict threshold $\theta_F$ (s) & 30 & 60\\
 Derived interval $T_F$ (s) & 33 & 70\\
 All scheduled opportunities & 1200 & 360\\
 Forced-only opportunities & 110 & 52\\
 Long-run forced rate (per hour) & 109.09 & 51.43\\\bottomrule
 \end{tabular}
 \end{table}
-
-The first-hour count differs slightly from the long-run rate because it includes the initial opportunity. This endpoint convention is specified so another implementation of the arithmetic can reproduce the table. Real schedules can cross the strict boundary earlier or later than the ideal-grid case because of timer jitter. Selected opportunities can also fail before reaching the provider, so the calculated counts are not bills or completed inference counts.
 
 Let $G$ be gate-accepted opportunities and $B$ forced opportunities over a fixed schedule. The number selected by their union is
 \begin{equation}
@@ -60,28 +63,24 @@ The overlap term in (\ref{eq:union}) prevents double counting a forced check tha
 \subsection{Interaction Between Selection and Coverage}
 The every-fourth-opportunity ingestion condition depends on the global opportunity counter, not on the number of accepted frames. Under the exact-grid forced-only assumptions, and assuming nonempty pose hints at all eligible opportunities, the first hour has 28 coverage-eligible opportunities in single-stream mode and 13 in one multi-camera slot. These are opportunities before embedding limits, duplicate rejection, or write errors; they are not stored-image counts.
 
-This calculation demonstrates that two periodic rules can interact. A claim of one indexed image every 12 s in single-stream mode would require the earlier acceptance condition to hold at every fourth opportunity, which does not follow from the existence of that branch. An empirical coverage study should therefore report the fraction of labeled incidents with at least one retained image and the distribution of gaps between retained images.
-
-\subsection{Official Published Comparison Context}
+\subsection{Published Comparison Context}\label{sec:published}
 Table~\ref{tab:external} presents published numerical context without converting it into DRISHTI AI results. NoScope's speed is for specialized binary video queries. BlazeFace reports a face-detector component result. MoveNet documents a pose model and device-dependent performance. UCF-Crime describes a dataset and anomaly task. None measures this application's combined browser, remote service, retrieval, and alert path.
 
 \begin{table*}[!t]
-\caption{Primary-source comparison context; these are not head-to-head DRISHTI AI results}
+\caption{Primary-Source Comparison Context; These Are Not Head-To-Head DRISHTI AI Results}
 \label{tab:external}\centering\footnotesize
 \begin{tabular}{L{2.7cm}L{4.1cm}L{4.5cm}L{4.2cm}}
 \toprule Source & Published result or fixed specification & Task and boundary & Valid use in this paper\\\midrule
-NoScope \cite{noscope} & 265--15,500 times real-time throughput; within 1--5\% of reference-network accuracy as reported & Binary object-presence queries on fixed-angle video with specialized cascades & Motivation for matched cascade baselines; no transferred speedup\\
-BlazeFace \cite{blazeface} & 200--1000+ frames/s on flagship devices as reported & Face detection on mobile graphics processors & Component context; not browser pipeline timing\\
-MoveNet \cite{movenet} & 17 body keypoints; Lightning/Thunder variants & Pose estimation; documented 30+ frames/s on many modern devices & Input representation; exact local rate must be measured\\
-UCF-Crime \cite{sultani} & 1900 videos; 128 hours; 13 anomaly categories & Long untrimmed surveillance videos with anomaly evaluation & Candidate benchmark with explicit class mapping\\
+NoScope \cite{noscope} & 265--15,500 times real-time throughput; within 1--5\% of reference-network accuracy (abstract, p.~1586) & Binary object-presence queries on fixed-angle video with specialized cascades & Motivation for matched cascade baselines; no transferred speedup\\
+BlazeFace \cite{blazeface} & 200--1000+ frames/s on flagship devices (abstract, p.~1) & Face detection on mobile graphics processors & Component context; not browser pipeline timing\\
+MoveNet \cite{movenet} & 17 keypoints; 30+ frames/s (tutorial opening paragraph) & Pose estimation; documented 30+ frames/s on most modern desktops, laptops, and phones & Input representation; exact local rate must be measured\\
+UCF-Crime \cite{sultani} & 1900 videos; \SI{128}{\hour}; 13 anomalies (abstract, p.~6479) & Long untrimmed surveillance videos with anomaly evaluation & Candidate benchmark with explicit class mapping\\
 MLCommons \cite{mlpower} & System-level wall-power measurement & Defined inference workloads and measurement windows & Measurement-boundary guidance, not certification\\
 DRISHTI AI & 0, 1, and 119 accepted of 120 opportunities & Deterministic filter-only fixtures & Software regression evidence; no accuracy or power result\\\bottomrule
 \end{tabular}
 \end{table*}
 
-A fair head-to-head comparison would run both systems on the same task. If the target task is binary object presence, it is possible to define a NoScope-style baseline and evaluate it accordingly. If the target task is event notification, the baseline must include a compatible event definition and delivery path. Comparing a face detector's frames per second with an application's delivered-alert latency would conflate throughput and response time as well as different tasks.
-
-\subsection{Token-Based Cost Model and Historical Tariff Example}
+\subsection{Token Accounting and Cost Measurement}
 For request $j$, let $I_j$, $I_{c,j}$, and $O_j$ be uncached input, cached input, and output tokens. Let $p_i$, $p_c$, and $p_o$ be their prices per million tokens. The remote charge is
 \begin{equation}
  C_{\mathrm{remote}}=10^{-6}\sum_j
@@ -90,21 +89,23 @@ For request $j$, let $I_j$, $I_{c,j}$, and $O_j$ be uncached input, cached input
 \end{equation}
 In (\ref{eq:tokens}), image-equivalent tokens must be included in the reported input usage. An output-token cap is not the number of tokens actually returned. Likewise, repeated prompts do not justify assuming a cache discount unless the provider reports cached usage.
 
-To provide a reproducible static example, we use OpenAI's dated 1 October 2024 publication, which lists uncached input/output prices of US\$2.50/US\$10.00 per million tokens for \texttt{gpt-4o-2024-08-06} and US\$0.15/US\$0.60 for \texttt{gpt-4o-mini-2024-07-18} \cite{historicalpricing}. These are historical reference tariffs, not a current quotation or the application's observed billing. We assume 1000 total input tokens and 100 output tokens per call, no cached tokens, and the calculated request counts above.
+Image accounting must be model-specific. Official documentation assigns 85 base tokens to a low-detail \texttt{gpt-4o} image and 2833 to a low-detail \texttt{gpt-4o-mini} image~\cite{visiontokens}. Text and output usage are additional. Consequently, assuming 1000 total input tokens for both models is unsuitable for this image workload. The baseline live action uses \texttt{gpt-4o}; replacing it requires a separate quality evaluation.
+
+The dated October 2024 tariff lists uncached input/output prices per million tokens of US\$2.50/US\$10.00 for \texttt{gpt-4o-2024-08-06} and US\$0.15/US\$0.60 for \texttt{gpt-4o-mini-2024-07-18}~\cite{historicalpricing}. These historical figures are context, not a current quotation or recorded expenditure. Table~\ref{tab:cost} replaces the equal-token hypothetical bill with the required usage record. No qualifying runtime log was available.
 
 \begin{table}[!t]
-\caption{Illustrative first-hour remote cost using a historical tariff}
+\caption{Usage Evidence Required For Camera-Hour Cost}
 \label{tab:cost}\centering\footnotesize
-\begin{tabular}{L{3.5cm}r rr}
-\toprule Scenario & Calls & GPT-4o (US\$) & Mini (US\$)\\\midrule
-Single: all opportunities & 1200 & 4.200 & 0.25200\\
-Single: forced only & 110 & 0.385 & 0.02310\\
-One slot: all opportunities & 360 & 1.260 & 0.07560\\
-One slot: forced only & 52 & 0.182 & 0.01092\\\bottomrule
+\begin{tabular}{L{4.6cm}L{2.5cm}}
+\toprule Runtime Quantity & Recorded Result\\\midrule
+\SIrange{30}{60}{\minute} run; model snapshot & Not measured\\
+Input/image and cached tokens & Not measured\\
+Output tokens and retry charges & Not measured\\
+API charge per camera-hour & Not measured\\\bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:cost} is an arithmetic sensitivity comparison. It does not show that switching models preserves event quality, nor that the forced-only workload is representative. It excludes retrieval review, chat, summaries, notification-provider charges, local electricity, hardware, storage, network, and maintenance. A production cost comparison must include those terms and actual token usage under a fixed quality target. The example is useful because it makes the assumed unit price and request count inspectable rather than presenting an unsupported monthly saving.
+The bill must include all successful and charged failed requests, retrieval review, chat, and summaries. Provider notification fees, hardware, storage, electricity, and network costs are separate terms. Equation~\eqref{eq:tokens} becomes a measured cost only when populated by actual usage and the applicable tariff.
 
 \subsection{Local Capacity, Storage, and Energy}
 Let $f_\ell$ be the target local inference rate per camera, $t_\ell$ the mean service time in seconds, and $C$ the number of cameras sharing a serial inference resource. A simple utilization estimate is
@@ -114,7 +115,7 @@ Let $f_\ell$ be the target local inference rate per camera, $t_\ell$ the mean se
 \end{equation}
 In (\ref{eq:capacity}), a value below one is necessary for this simplified serial model to keep up, but it is not sufficient for the complete application. Video decoding, rendering, embedding, network waits, and tail latency remain outside the model. Parallel execution or different device resources would require a different capacity model.
 
-For four slots at 3 Hz, assigning an illustrative 50\% serial-resource budget gives $t_\ell\leq0.5/(4\cdot3)=41.7$ ms. This is a calculated service-time target, not a device benchmark. Model sharing reduces repeated loading but does not eliminate per-camera inference work. Device selection should be based on measurements at the chosen camera resolution and processing configuration rather than on a generic hardware class.
+For four slots at \SI{3}{\hertz}, assigning an illustrative 50\% serial-resource budget gives $t_\ell\leq0.5/(4\cdot3)=41.7$ ms. This is a calculated service-time target, not a device benchmark. Model sharing reduces repeated loading but does not eliminate per-camera inference work. Device selection should be based on measurements at the chosen camera resolution and processing configuration rather than on a generic hardware class.
 
 For 2000 vectors of 1024 float32 values, the vector values alone occupy $2000\cdot1024\cdot4=8{,}192{,}000$ bytes, or about 7.81 MiB. This excludes payloads, index structures, thumbnails, database files, and runtime model memory. If the aggregate successful storage rate is $r_s$ images per hour, the approximate span of a full count-limited index is
 \begin{equation}
@@ -128,13 +129,19 @@ Electrical energy requires power over time. With power $P(t)$ in watts and time 
  E_{\mathrm{local}}=\frac{1}{3.6\times10^6}\int_0^T P(t)\,dt.
 \label{eq:energy}
 \end{equation}
-Figure~\ref{fig:energy} plots arithmetic examples: constant assumed loads of 10, 25, 50, and 100 W consume 0.24, 0.60, 1.20, and 2.40 kWh over 24 hours. No value is assigned to a real DRISHTI AI device. The plot makes the measurement needed for an efficiency claim explicit.
+Table~\ref{tab:energy} replaces the constant-load line plot with explicitly assumed values from~\eqref{eq:energy}; it contains no smart-plug measurements.
+\begin{table}[!t]
+\caption{Assumed Constant-Load Energy Over \SI{24}{\hour}}
+\label{tab:energy}\centering\footnotesize
+\begin{tabular}{rr}
+\toprule Assumed Power (\si{\watt}) & Calculated Energy (\si{\kilo\watt\hour})\\\midrule
+10 & 0.24\\25 & 0.60\\50 & 1.20\\100 & 2.40\\\bottomrule
+\end{tabular}
+\end{table}
+Reduced remote requests alone do not establish local energy savings: perception and embedding add local work, and provider-side energy lies outside a local wall meter. Matched configurations require equal footage, duration, and a declared quality target.
 
-\input{figures/energy}
-
-Reduced remote requests do not by themselves prove reduced total energy. Local perception and embedding may add work, while provider-side energy is usually outside the local meter boundary. For two complete configurations, a claim of local savings requires comparing their measured energy over the same footage and duration at a declared quality level. Total-system environmental claims would additionally need the remote service's energy boundary and evidence. Those measurements are currently \pending.
-
-\section{END-TO-END EVALUATION PROTOCOL}
+\section{End-To-End Evaluation Protocol}
+\label{sec:protocol}
 \subsection{Dataset, Annotation, and Task Definitions}
 The next evaluation should use permissioned continuous footage with an explicit event taxonomy and negative activities. Every incident requires onset, offset, camera identity, and an annotation of what is visually observable. At least two reviewers should resolve ambiguous examples before results are examined. Separate annotated incidents from model-generated descriptions; the latter cannot serve as their own ground truth.
 
@@ -150,7 +157,7 @@ Retrieval ablations should freeze the image population first, then compare raw v
 Table~\ref{tab:matrix} defines a minimal experiment matrix. Every row needs a versioned workload, settings, and result artifact. A failed request remains in the denominator when the metric concerns successful end-to-end operation; excluding timeouts would make the system appear faster and more reliable by discarding its failures.
 
 \begin{table*}[!t]
-\caption{Proposed matched evaluation matrix; results remain to be measured}
+\caption{Proposed Matched Evaluation Matrix; Results Remain To Be Measured}
 \label{tab:matrix}\centering\footnotesize
 \begin{tabular}{L{3cm}L{4.2cm}L{4.4cm}L{3.9cm}}
 \toprule Experiment & Controlled factors & Varied factor & Primary outcome\\\midrule
@@ -164,13 +171,12 @@ Failure recovery & Same scripted event sequence & Model, database, network, prov
 \end{table*}
 
 \subsection{Detection and Delivery Metrics}
-Event matching must be defined before evaluation. Let $TP$, $FP$, and $FN$ count one-to-one matched detections, unmatched detections, and missed labeled events under a fixed temporal tolerance. Precision and recall are
+Event matching must be defined before evaluation. Let $\mathrm{TP}$, $\mathrm{FP}$, and $\mathrm{FN}$ count one-to-one matched detections, unmatched detections, and missed labeled events under a fixed temporal tolerance. Precision and recall are
 \begin{equation}
- \mathrm{Precision}=\frac{TP}{TP+FP},\qquad
- \mathrm{Recall}=\frac{TP}{TP+FN}.
+ P=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},\quad R=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},\quad F_1=\frac{2PR}{P+R}.
 \label{eq:precision}
 \end{equation}
-The harmonic mean of the quantities in (\ref{eq:precision}) gives F1 when both denominators are defined. False alerts per camera-hour use monitored duration as the denominator, including quiet periods. A benchmark containing only positive clips cannot estimate this operational false-alert burden.
+Here $P$ is precision and $R$ is recall; $F_1$ is defined when its denominator is nonzero. False alerts per camera-hour use monitored duration as the denominator, including quiet periods. A benchmark containing only positive clips cannot estimate this operational false-alert burden.
 
 The stages should also be measured separately. Selection recall asks whether a useful image reaches interpretation. Interpretation recall asks whether the model recognizes an incident given an eligible observation. Persistence success asks whether the decision becomes a durable record. Delivery success asks whether the channel reaches a verified endpoint. These conditional metrics locate a failure; end-to-end event recall remains the primary outcome for monitoring.
 
@@ -198,7 +204,7 @@ Failure injection should include model timeout, malformed output, unavailable ve
 The reproducibility package should contain the pinned source revisions, workload manifest, fixture generator, analysis scripts, prompts/settings, raw counters, and derived tables. Private footage need not be released, but its access restrictions and annotation procedure must be stated. Table~\ref{tab:pending} records the currently missing measurements so the manuscript cannot be mistaken for a completed comparative performance study.
 
 \begin{table}[!t]
-\caption{System-level results not established by the current tests}
+\caption{System-Level Results Not Established By The Current Tests}
 \label{tab:pending}\centering\footnotesize
 \begin{tabular}{L{4.5cm}L{2.6cm}}
 \toprule Quantity & Current status\\\midrule

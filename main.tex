@@ -1,7 +1,7 @@
 \RequirePackage[T1]{fontenc}
 \documentclass[conference]{IEEEtran}
 \usepackage{fontspec}
-\setmainfont{Times New Roman}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
 % Supply the standard Times small-cap shape missing from the installed TNR font.
 \AtBeginDocument{
   \DeclareRobustCommand{\scshape}{\fontencoding{T1}\fontfamily{ptm}\fontshape{sc}\selectfont}
@@ -10,10 +10,12 @@
 \usepackage{amsmath,amssymb,booktabs,array,cite,graphicx}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
-\usepackage{needspace}
+\usepackage{needspace,siunitx}
+\sisetup{detect-all}
 \usepackage{etoolbox}
 \usepackage[hyphens]{url}
-\usepackage[unicode,hidelinks,bookmarksnumbered]{hyperref}
+\definecolor{linkblue}{HTML}{234E70}
+\usepackage[unicode,colorlinks=true,allcolors=linkblue,bookmarksnumbered]{hyperref}
 \hypersetup{pdftitle={DRISHTI AI: Architecture and Resource Analysis of a Camera Monitoring and Retrieval System},pdfauthor={Mukul Mishra, Yuvraj Sharma, Rajesh Kumar}}
 \urlstyle{same}
 \raggedbottom
@@ -21,11 +23,11 @@
 \widowpenalty=10000
 \pretocmd{\section}{\Needspace{6\baselineskip}}{}{}
 \makeatletter
-\pretocmd{\subsection}{\if@nobreak\else\Needspace{5\baselineskip}\fi}{}{}
+\pretocmd{\subsection}{\if@nobreak\else\Needspace{6\baselineskip}\fi}{}{}
 \makeatother
-\newcommand{\pending}{\textit{TODO: measure}}
+\newcommand{\pending}{\textit{Not measured}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\tikzset{box/.style={draw,rounded corners=1pt,align=center,font=\footnotesize,inner sep=4pt,minimum height=9mm},flow/.style={-{Latex[length=2mm]},thick},decision/.style={diamond,draw,aspect=2.4,align=center,font=\footnotesize,inner sep=1pt},lab/.style={font=\scriptsize,fill=white,inner sep=1pt}}
+\tikzset{box/.style={draw=linkblue,fill=linkblue!4,rounded corners=1pt,align=center,font=\fontsize{8}{9}\selectfont,inner sep=4pt,minimum height=8mm,line width=.6pt},flow/.style={-{Latex[length=1.8mm]},line width=.6pt,draw=linkblue},decision/.style={diamond,draw=linkblue,fill=orange!7,aspect=2.4,align=center,font=\fontsize{8}{9}\selectfont,inner sep=1pt,line width=.6pt},lab/.style={font=\fontsize{7}{8}\selectfont,fill=white,inner sep=1pt}}
 \begin{document}
 \title{DRISHTI AI: Architecture and Resource Analysis of a Camera Monitoring and Retrieval System}
 \author{\IEEEauthorblockN{Mukul Mishra}
@@ -33,10 +35,10 @@
 \and\IEEEauthorblockN{Yuvraj Sharma}
 \IEEEauthorblockA{Computer Science \& Engineering\\A.K.T.U., Delhi, India\\266cse2324@rkgit.edu.in}
 \and\IEEEauthorblockN{Rajesh Kumar}
-\IEEEauthorblockA{Affiliation: confirmation pending\\Email: confirmation pending}}
+\IEEEauthorblockA{}}
 \maketitle
 \begin{abstract}
-Camera monitoring and retrospective footage retrieval place different demands on a surveillance system: the former must select observations for timely interpretation, while the latter must preserve searchable evidence. This paper presents the architecture and resource analysis of DRISHTI AI, an implementation combining browser perception, heuristic frame selection, remote event interpretation, structured event storage, notifications, and image--text retrieval. We examine pinned source revisions, trace the paths from camera transport to operator results, and separate implemented functions from configuration-dependent services and mobile prototypes. Deterministic tests of the implemented filter accept zero static frames, one motion-only frame, and 119 low-body-pose frames from 120 opportunities per fixture. These are software-behavior results, not event-detection accuracy. A separate calculation shows that strict periodic checks on ideal three-second and ten-second schedules yield 33-second and 70-second forced-check intervals. We derive request, storage, cost, and energy models and place them alongside published component results and official measurement guidance. The analysis exposes dependencies between frame selection and search coverage, embedding and duplicate suppression, and successful model responses and delivered notifications. The system provides an inspectable integration of monitoring and retrieval, but labeled footage and whole-system measurements remain necessary to establish accuracy, comparative cost, power efficiency, and operational reliability.
+Camera monitoring and retrospective footage retrieval place different demands on a surveillance system: the former must select observations for timely interpretation, while the latter must preserve searchable evidence. This paper presents the architecture and resource analysis of DRISHTI AI, an implementation combining browser perception, heuristic frame selection, remote event interpretation, structured event storage, notifications, and image--text retrieval. We examine pinned source revisions, trace the paths from camera transport to operator results, and separate implemented functions from configuration-dependent services and mobile prototypes. Regression tests of gate ordering in the implemented filter accept zero static frames, one motion-only frame, and 119 low-body-pose frames from 120 opportunities per fixture. Four isolated component tests also pass: duplicate rejection, forced ingestion, count-bounded pruning, and cache invalidation after ingestion. A separate calculation shows that strict periodic checks on ideal three-second and ten-second schedules yield 33-second and 70-second forced-check intervals. We derive request, storage, cost, and energy models and compare their measurement boundaries with primary literature. The analysis exposes dependencies between frame selection and search coverage, embedding and duplicate suppression, and successful model responses and delivered notifications. The system provides an inspectable integration of monitoring and retrieval, but labeled footage and whole-system measurements remain necessary to establish accuracy, comparative cost, power efficiency, and operational reliability.
 \end{abstract}
 \begin{IEEEkeywords}
 camera monitoring, cascade inference, energy measurement, multimodal retrieval, system architecture
@@ -48,7 +50,7 @@ camera monitoring, cascade inference, energy measurement, multimodal retrieval, 
 \input{sections/05-operations}
 \input{sections/06-evaluation}
 \input{sections/07-discussion}
-\IEEEtriggeratref{9}
+
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 \end{document}

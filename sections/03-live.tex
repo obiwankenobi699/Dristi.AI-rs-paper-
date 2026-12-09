@@ -1,4 +1,5 @@
-\section{LIVE MONITORING PIPELINES}
+\section{Live Monitoring Pipelines}
+\label{sec:live}
 \subsection{Webcam and DVR Acquisition}
 The source manager exposes a webcam input and four configured DVR identifiers. Webcam acquisition produces a browser media stream. DVR acquisition creates a WebRTC peer connection, requests receive-only tracks, exchanges a Session Description Protocol offer/answer through a WebRTC HTTP Egress Protocol (WHEP) route, and resolves once a video track is received. The client installs the track handler before setting the remote description and closes the peer connection on relevant failures \cite{drishtiweb}.
 
@@ -6,10 +7,8 @@ The DVR transport must not be drawn as a single HTTP request carrying all video 
 
 \input{figures/transport}
 
-The client prefers H.264 when browser capabilities expose it and contains handling for connection timeout and local-network candidate behavior. These are transport provisions, not proof of interoperability with every recorder or browser. An evaluation must state source codec, resolution, frame rate, network path, browser, and whether transcoding is active. Otherwise, a reported ``inference latency'' could silently include or exclude a substantial decoding and transport workload.
-
 \subsection{Local Perception and Analysis Schedules}
-Local perception and remote analysis run on separate schedules. The single-stream detection loop is throttled near 10 Hz, while remote-analysis opportunities occur every 3 s with an initial call. Multi-camera slots throttle local inference near 3 Hz and schedule analysis every 10 s. Shared TensorFlow model instances avoid loading an independent model copy for each slot, but each slot maintains its own filter and recent state. These constants describe scheduling intent; actual delivered rates depend on inference duration, browser scheduling, and camera availability.
+Local perception and remote analysis run on separate schedules. The single-stream detection loop is throttled near \SI{10}{\hertz}, while remote-analysis opportunities occur every \SI{3}{\second} with an initial call. Multi-camera slots throttle local inference near \SI{3}{\hertz} and schedule analysis every \SI{10}{\second}. Shared TensorFlow model instances avoid loading an independent model copy for each slot, but each slot maintains its own filter and recent state. These constants describe scheduling intent; actual delivered rates depend on inference duration, browser scheduling, and camera availability.
 
 A local inference result supplies face presence, confidence where available, and pose keypoints. The filter compares current and previous pose observations and the current canvas. Because the local loop and analysis loop are separate, these hints are recent state rather than a guaranteed synchronized measurement of the exact JPEG later submitted. Evaluation should log image and hint timestamps if temporal alignment is important. Merely observing both a pose overlay and a generated description does not establish that they refer to precisely the same frame.
 
@@ -22,7 +21,7 @@ The first decision is a pixel-change gate. The implementation samples one pixel 
  \mathbf{1}\!\left[\sum_{c\in\{R,G,B\}}|x_t(p,c)-x_{t-1}(p,c)|>30\right].
 \label{eq:motion}
 \end{equation}
-For the dimensions used in our fixtures, the implementation's sampled-pixel denominator matches $|\mathcal{S}|$. Equation (\ref{eq:motion}) defines a change detector, not an optical-flow estimator. Shadows, display flicker, camera shake, or compression changes may increase it without a relevant incident.
+The indicator $\mathbf{1}[A]$ equals one when condition $A$ is true and zero otherwise. For the dimensions used in our fixtures, the implementation's sampled-pixel denominator matches $|\mathcal{S}|$. Equation (\ref{eq:motion}) defines a change detector, not an optical-flow estimator. Shadows, display flicker, camera shake, or compression changes may increase it without a relevant incident.
 
 The filter keeps at most 30 motion values and updates their arithmetic mean before computing relative motion. Let $\mu_t$ be that mean and $\theta_m=0.02$ the motion threshold. The implemented relative-motion feature is
 \begin{equation}
@@ -37,7 +36,7 @@ After the motion gate, the filter computes pose movement using sufficiently conf
 Table~\ref{tab:score} gives the score contributions. The sum is rounded and capped at 100; an accepted score must be at least 22. The score is a hand-designed combination of features and is not a probability. In particular, ``body low'' depends on camera framing and pose visibility, while face absence may simply reflect orientation. Neither establishes that a person has fallen or is in danger.
 
 \begin{table}[!t]
-\caption{Heuristic score contributions after the motion gate}
+\caption{Heuristic Score Contributions After The Motion Gate}
 \label{tab:score}\centering\footnotesize
 \begin{tabular}{L{5.5cm}r}
 \toprule Feature & Contribution\\\midrule
@@ -51,22 +50,18 @@ One to four visible pose keypoints & 10\\\bottomrule
 \end{tabular}
 \end{table}
 
-Ordinary accepted frames must also satisfy a 6-s cooldown. Repeated-low-body evidence, a matching transcript keyword, or a score of at least 85 bypasses this cooldown after the preceding gates. Initialization imposes a 1.5-s warmup. Figure~\ref{fig:gate} shows the order because a list of thresholds alone hides which tests can preempt later evidence. For example, a stationary person in a low position does not necessarily reach the low-body score calculation.
+Ordinary accepted frames must also satisfy a \SI{6}{\second} cooldown. Repeated-low-body evidence, a matching transcript keyword, or a score of at least 85 bypasses this cooldown after the preceding gates. Initialization imposes a \SI{1.5}{\second} warmup. Figure~\ref{fig:gate} shows the order because a list of thresholds alone hides which tests can preempt later evidence. For example, a stationary person in a low position does not necessarily reach the low-body score calculation.
 
 \input{figures/gate}
 
 The repeated-low-body counter is updated only when execution reaches its scoring stage. A no-motion return does not reset the stored counter, although its returned debug object reports zero for that opportunity. Thus, ``two consecutive frames'' is too strong a description of the state across all scheduler opportunities. The precise claim is two qualifying low-body evaluations unless intervening evaluated pose evidence resets the counter. This distinction is a further reason to test temporal patterns rather than only a single synthetic pose.
 
 \subsection{Forced Checks and Sampling Blind Spots}
-The live caller accepts the logical union of the filter result and a periodic forced-check condition. Single-stream mode uses a strict elapsed-time comparison greater than 30 s; multi-camera mode uses greater than 60 s. The forced timestamp is updated when that condition is selected, not only after a successful model response. Regular gate-accepted calls do not reset this separate timestamp. Therefore, the forced mechanism is neither a guaranteed successful check every 30/60 s nor simply a timer since the last successful interpretation.
+The live caller accepts the logical union of the filter result and a periodic forced-check condition. Single-stream mode uses a strict elapsed-time comparison greater than \SI{30}{\second}; multi-camera mode uses greater than \SI{60}{\second}. The forced timestamp is updated when that condition is selected, not only after a successful model response. Regular gate-accepted calls do not reset this separate timestamp. Therefore, the forced mechanism is neither a guaranteed successful check every 30/\SI{60}{\second} nor simply a timer since the last successful interpretation.
 
-On an ideal exact 3-s grid, the first time strictly greater than 30 s is 33 s. On an ideal 10-s grid, the first time strictly greater than 60 s is 70 s. Browser jitter can alter which opportunity crosses the strict boundary, and a capture or provider failure can prevent an interpretation after selection. We analyze the exact-grid case explicitly in Section VII rather than labeling these values observed latency.
-
-Any sampled-image system has a temporal visibility limit. An event beginning and ending between selected observations may never reach the remote model. Forced checks improve sampling coverage relative to complete rejection, but they do not demonstrate sensitivity to brief incidents. A meaningful experiment must include incidents of different durations and measure whether at least one useful observation is selected, separately from whether the remote model classifies that observation correctly.
+On an ideal exact \SI{3}{\second} grid, the first time strictly greater than \SI{30}{\second} is \SI{33}{\second}. On an ideal \SI{10}{\second} grid, the first time strictly greater than \SI{60}{\second} is \SI{70}{\second}. Browser jitter can alter which opportunity crosses the strict boundary, and a capture or provider failure can prevent an interpretation after selection. We analyze the exact-grid case explicitly in Section~\ref{sec:results} rather than labeling these values observed latency.
 
 \subsection{Remote Interpretation and Event Handling}
 The live server action sends one JPEG with low image-detail configuration, optional local hints, and a prompt requesting structured output. The default model is \texttt{gpt-4o}, overridable by \texttt{OPENAI\_MODEL}. The requested categories are normal, violence, medical, fall, and suspicious; additional fields include a danger flag, pose category, description, timestamp, and model-reported confidence. The output-token cap is 300. The caller uses its captured session timestamp rather than relying on model-generated timing \cite{drishtiweb}.
 
-A structured response constrains the requested format but does not establish factual correctness. The code parses the returned tool arguments; it is not a documented calibration procedure for the confidence field. The prompt's references to medical emergencies are category instructions, not evidence that a static image can diagnose such conditions. In this system, the appropriate interpretation is an observation requiring human review.
-
-The single-stream caller updates the active timeline for retained decisions and persists notable events. It suppresses a description when it contains a prefix from the previous sufficiently long description within 30 s. This rule can reduce repeated text but can also suppress a distinct event described similarly. Multi-camera processing adds its own handling of ordinary descriptions and uses less explicit error reporting for some asynchronous writes. These differences must remain visible in experiments rather than being combined into one generic alert pipeline.
+The single-stream caller updates the active timeline for retained decisions and persists notable events. It suppresses a description when it contains a prefix from the previous sufficiently long description within \SI{30}{\second}. This rule can reduce repeated text but can also suppress a distinct event described similarly. Multi-camera processing adds its own handling of ordinary descriptions and uses less explicit error reporting for some asynchronous writes. These differences must remain visible in experiments rather than being combined into one generic alert pipeline.
