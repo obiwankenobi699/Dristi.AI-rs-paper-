@@ -1,0 +1,12 @@
+\begin{figure}[!t]\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[box,text width=6.7cm] (obs) {One observation can produce multiple objects};
+\node[box,text width=6.7cm,below=of obs] (sql) {SQLite: alerts, clips, chat\\selected age-based pruning during initialization};
+\node[box,text width=6.7cm,below=of sql] (vec) {Qdrant + thumbnails: selected images\\default collection bound of 2000 points};
+\node[box,text width=6.7cm,below=of vec] (video) {Recording / clip media: separate workflow\\availability must be verified independently};
+\draw[flow](obs.west)--++(-.3,0)|-(sql.west);
+\draw[flow](obs.east)--++(.3,0)|-(vec.east);
+\draw[flow,dashed](obs.west)--++(-.6,0)|-(video.west);
+\end{tikzpicture}
+\caption{Persistence is divided across objects with different lifetimes. A stored alert, indexed image, and playable video are not interchangeable evidence. The diagram shows logical outputs, not a transaction spanning the stores.}
+\label{fig:stores}\end{figure}

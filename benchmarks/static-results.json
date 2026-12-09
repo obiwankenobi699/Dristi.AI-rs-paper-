@@ -1,0 +1,129 @@
+{
+  "classification": "Analytical calculations, not system benchmark measurements",
+  "source_revision": "c508ad9dc9d49997286293a27ac3cb1b7ea41cb4",
+  "interval": "[0, 3600) seconds; initial forced opportunity at zero",
+  "assumptions": [
+    "Exact timer grid",
+    "Every selected capture/request succeeds",
+    "No gate-selected calls in forced-only case",
+    "No retries or service delay"
+  ],
+  "schedules": [
+    {
+      "mode": "single",
+      "step_s": 3,
+      "strict_threshold_s": 30,
+      "exact_grid_period_s": 33,
+      "opportunities_per_hour": 1200,
+      "forced_only_calls_first_hour": 110,
+      "asymptotic_calls_per_hour": 109.0909090909091,
+      "coverage_eligible_first_hour": 28
+    },
+    {
+      "mode": "multi_slot",
+      "step_s": 10,
+      "strict_threshold_s": 60,
+      "exact_grid_period_s": 70,
+      "opportunities_per_hour": 360,
+      "forced_only_calls_first_hour": 52,
+      "asymptotic_calls_per_hour": 51.42857142857143,
+      "coverage_eligible_first_hour": 13
+    }
+  ],
+  "historical_tariff_date": "2024-10-01",
+  "costs": [
+    {
+      "model": "gpt-4o-2024-08-06",
+      "assumed_input_tokens": 1000,
+      "assumed_output_tokens": 100,
+      "calls": 1200,
+      "usd": 4.2
+    },
+    {
+      "model": "gpt-4o-2024-08-06",
+      "assumed_input_tokens": 1000,
+      "assumed_output_tokens": 100,
+      "calls": 110,
+      "usd": 0.385
+    },
+    {
+      "model": "gpt-4o-2024-08-06",
+      "assumed_input_tokens": 1000,
+      "assumed_output_tokens": 100,
+      "calls": 360,
+      "usd": 1.26
+    },
+    {
+      "model": "gpt-4o-2024-08-06",
+      "assumed_input_tokens": 1000,
+      "assumed_output_tokens": 100,
+      "calls": 52,
+      "usd": 0.182
+    },
+    {
+      "model": "gpt-4o-mini-2024-07-18",
+      "assumed_input_tokens": 1000,
+      "assumed_output_tokens": 100,
+      "calls": 1200,
+      "usd": 0.252
+    },
+    {
+      "model": "gpt-4o-mini-2024-07-18",
+      "assumed_input_tokens": 1000,
+      "assumed_output_tokens": 100,
+      "calls": 110,
+      "usd": 0.0231
+    },
+    {
+      "model": "gpt-4o-mini-2024-07-18",
+      "assumed_input_tokens": 1000,
+      "assumed_output_tokens": 100,
+      "calls": 360,
+      "usd": 0.0756
+    },
+    {
+      "model": "gpt-4o-mini-2024-07-18",
+      "assumed_input_tokens": 1000,
+      "assumed_output_tokens": 100,
+      "calls": 52,
+      "usd": 0.01092
+    }
+  ],
+  "vector_float32_payload_bytes": 8192000,
+  "retention_hours": [
+    {
+      "stored_images_per_hour": 30,
+      "hours": 66.66666666666667
+    },
+    {
+      "stored_images_per_hour": 120,
+      "hours": 16.666666666666668
+    },
+    {
+      "stored_images_per_hour": 360,
+      "hours": 5.555555555555555
+    },
+    {
+      "stored_images_per_hour": 1200,
+      "hours": 1.6666666666666667
+    }
+  ],
+  "energy_sensitivity": [
+    {
+      "assumed_watts": 10,
+      "kwh_per_24h": 0.24
+    },
+    {
+      "assumed_watts": 25,
+      "kwh_per_24h": 0.6
+    },
+    {
+      "assumed_watts": 50,
+      "kwh_per_24h": 1.2
+    },
+    {
+      "assumed_watts": 100,
+      "kwh_per_24h": 2.4
+    }
+  ]
+}

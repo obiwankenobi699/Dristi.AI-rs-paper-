@@ -1,0 +1,56 @@
+\section{DISCUSSION AND FUTURE ARCHITECTURE}
+\subsection{Interpretation of the Current Results}
+The implementation demonstrates a connected set of code paths for selected-image monitoring and retrieval, and the deterministic experiment confirms specific gate outcomes. The static calculations explain why a scheduler-level policy is necessary to interpret filter results. Zero accepted static frames in the isolated filter does not mean zero remote calls in the application; the forced wrapper remains active. Similarly, a duplicate-skipped ingestion response does not mean that the embedding model was avoided.
+
+These findings identify the main engineering tradeoff: suppressing an observation can reduce work at one stage while removing evidence from another. The current background indexing branch inherits the live acceptance decision, coupling monitoring selectivity to retrieval coverage. A design that independently samples searchable coverage could separate these objectives, but it would add embedding and storage work. Whether that change is beneficial depends on a joint evaluation of retrieval coverage, event quality, and resources.
+
+The static cost example illustrates dependence on model choice and request count under a fixed token assumption. It is not evidence that one provider or model is a better operational choice. A less expensive model may change false alerts, missed incidents, and description consistency, which in turn change persistence, indexing, and delivery load. Cost should therefore be reported at a fixed task-quality requirement rather than as a standalone minimum.
+
+\subsection{Failure Modes and Threats to Validity}
+The filter can miss low-motion events because the motion gate precedes other features. Low-body evidence depends on camera viewpoint and image coordinates; it can be triggered by ordinary posture or missed when keypoints are occluded. Keyword matching uses substrings and is inactive in multi-camera calls that pass no transcript. The remote model can produce an incorrect event category or persuasive description, and its confidence field is not calibrated by the present study.
+
+Temporal behavior introduces additional uncertainty. Latest local hints may not match the exact submitted image, timer jitter changes the forced-check grid, and long asynchronous requests can interact with later opportunities. The present source audit locates those boundaries but does not quantify their impact. A deterministic fixture with a simulated clock cannot establish browser scheduling behavior under load.
+
+Retrieval depends on selected evidence, model representation, thresholds, metadata, and retention. A relevant image can be absent, pruned, excluded by an incorrect danger flag, or filtered out by the visual reviewer. Conversely, reviewer failure can return vector candidates without confirmation. These cases need distinct labels in error analysis. Calling every nonempty search response ``successful retrieval'' would hide both missing evidence and irrelevant results.
+
+External validity is limited by the absence of a labeled, held-out surveillance study and a complete delivery test. The proposed protocol specifies how to obtain that evidence, but a protocol is not a result. Published component performance cannot fill this gap. The system should therefore be evaluated as an implementation prototype until its intended camera conditions, workload, and operator use are tested.
+
+\subsection{Proposed Edge and Cloud Extension}
+The supplied architecture proposal replaces the browser-centered local tier with a near-camera processing tier containing a detector/tracker and a learned per-camera baseline. Candidate temporal segments would be grouped before remote interpretation, and confirmed incidents could be correlated across cameras. Operator review would supply curated feedback for later updates. Figure~\ref{fig:future} presents this as future architecture, with a visual distinction from the implemented paths.
+
+\input{figures/future}
+
+A detector/tracker could supply trajectories and object continuity that the current pose snapshots do not provide. However, detector presence does not guarantee meaningful incident segmentation, and track identifiers within one camera do not establish identity across cameras. Each proposed function requires its own target, labels, failure analysis, and resource budget. The paper therefore does not claim that this extension will necessarily improve accuracy or reduce power.
+
+A learned camera baseline would need a definition of normality, a training window, and a drift policy. An unusual event is not necessarily harmful, while a frequently occurring harmful event could become statistically common. Feedback should distinguish operator acknowledgment, false-alert adjudication, and confirmed incident labels. Training on raw dismissals risks turning workflow choices into incorrect supervision.
+
+\subsection{Adaptation and Model-Version Management}
+No trained per-camera classifier, fine-tuned checkpoint, or weight-update job is established at the pinned baseline. The moving motion mean changes a numeric state variable; it does not update BlazeFace, MoveNet, Jina CLIP v2, or the remote model. Prompt changes, keyword expansion, and score thresholds are configuration changes and should be reported as such.
+
+A staged future study should first tune thresholds on development data while keeping the model weights fixed. If that is insufficient, a separate classifier trained on frozen features can be compared with the heuristic. Encoder fine-tuning is a different experiment requiring image--text or other justified supervision, a training objective, a held-out test set, and a versioned checkpoint. These alternatives should be compared independently rather than grouped under an ambiguous ``self-learning'' label.
+
+Changing the retrieval encoder requires an index-version policy. Vectors from incompatible representations should not be mixed and interpreted as if cosine scores remain comparable. A controlled migration would rebuild the index, validate representative queries, retain the old version for rollback, and record the checkpoint used by each result. The present implementation's index mutation counter supports cache invalidation, not a full learned-model migration system.
+
+\subsection{Operational Improvements to Test}
+The audit suggests several concrete candidates for future work: move an appropriate duplicate test before expensive embedding; make background coverage independent of the alert gate when required by retrieval objectives; expose visual-review fallback in responses; and align error handling between single- and multi-camera paths. These are proposed changes, not silently assumed improvements in the reported baseline.
+
+The most useful order is to establish observability before optimizing thresholds. A trace identifier connecting capture, model request, alert row, vector point, and channel attempt would make loss attribution possible. A test should then verify whether the trace survives partial failures and retries. Only after those counters exist can a lower call count be interpreted alongside missing events and incomplete storage.
+
+\section{CONCLUSION}
+DRISHTI AI integrates browser-side perception and heuristic selection with remote event interpretation, structured persistence, provider notifications, and multimodal image retrieval. The source audit reveals distinct transport, single-stream, multi-camera, ingestion, query, assistance, upload, and prototype mobile paths. Their boundaries explain why one block-chain diagram or one filtering percentage cannot represent the complete system.
+
+The deterministic filter test accepts 0, 1, and 119 observations from three 120-opportunity fixtures. Exact-grid analysis derives 33-s and 70-s forced intervals for the audited strict thresholds, while cost and energy equations expose the assumptions required for resource claims. These findings support reproducible implementation analysis; they do not establish surveillance accuracy, delivered-alert reliability, or superiority over published systems. The next contribution should be a matched footage evaluation with independent labels, actual provider usage, and whole-system power measurements.
+
+\section*{Ethics and Research Scope}
+The reported executable experiment uses synthetic pixel arrays and supplied pose coordinates. It does not collect participant footage or evaluate identifiable people. The source audit does not use private runtime databases, camera recordings, or credentials. Public benchmark descriptions are discussed as comparison context; the manuscript does not claim that those datasets have been processed by DRISHTI AI.
+
+A future footage study requires documented permission, access restrictions, retention/deletion procedures, and the applicable institutional review determination. No institutional exemption or approval is claimed here. Generated danger categories should support human review rather than be treated as independently established facts about a person. In particular, a visual ``medical'' label is not a clinical finding, and a ``suspicious'' label does not establish intent.
+
+\section*{Data and Code Availability}
+The paper repository contains the LaTeX source, vector diagrams, deterministic filter harness and its recorded output, and the static-analysis script and derived tables. The product repositories cited in this paper are private; access to their pinned revisions is required to rerun the filter harness and verify implementation paths. No public release permission for the private implementation or camera data is implied. The present experiment creates no real-world surveillance dataset.
+
+\section*{Author Contributions and Disclosures}
+\textit{Pending author confirmation:} the contribution assignments for Mukul Mishra, Yuvraj Sharma, and Rajesh Kumar; Rajesh Kumar's affiliation and email; the formal institutional affiliations; funding and conflict-of-interest declarations; and approval of the final manuscript. No statement that all authors have approved the manuscript is made before that confirmation. The corresponding-author contact supplied for this draft is Mukul Mishra at \href{mailto:mukul.m.mishra@ieee.org}{mukul.m.mishra@ieee.org}.
+
+\section*{Acknowledgment}
+\textit{Proposed wording, pending author approval and venue rules:} The authors thank Dr. Gaganjot Kaur for mentorship.

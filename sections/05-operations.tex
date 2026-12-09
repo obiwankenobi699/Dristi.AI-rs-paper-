@@ -1,0 +1,46 @@
+\section{PERSISTENCE AND SUPPORTING WORKFLOWS}
+\subsection{Alert Records and Notification Fan-Out}
+The live pipeline distinguishes an ordinary session decision from a notable event and a dangerous event. The single-stream interface retains decisions in the active timeline, writes notable events to SQLite, and attempts external notifications for dangerous events. The three configured channels are email, Telegram, and WhatsApp. They are independent requests rather than an atomic broadcast transaction. One channel can fail while another accepts the message \cite{drishtiweb}.
+
+The single-stream caller checks persistence responses and reports selected write and notification failures. Multi-camera code contains fire-and-forget calls that catch failures without equivalent operator feedback. A manuscript statement that all failures are ignored would therefore be inaccurate, as would a statement that all modes provide reliable delivery. The defensible result is that error observability differs across the two paths and requires explicit end-to-end testing.
+
+Figure~\ref{fig:alerts} separates decision creation, storage, provider requests, and receipt. An HTTP success can indicate acceptance by a provider-facing route without proving that a recipient received, noticed, or acted on the message. Those outcomes require separate instrumentation and study. No such recipient study is part of the deterministic filter experiment.
+
+\input{figures/alerts}
+
+Duplicate-description suppression occurs before the retained event's downstream handling. It should not be confused with provider idempotency. The rule compares generated text, while reliable delivery deduplication would need a stable event/message identifier across retries. A repeated incident can have similar language, and a retried notification can have identical language without representing a second incident. The proposed evaluation records both cases separately.
+
+\subsection{SQLite and Image-Store Lifetimes}
+SQLite is initialized with write-ahead logging and foreign-key support. Its schema contains clips, alerts, chat sessions, and chat messages. Alert fields include camera, description, event type, danger flag, and timestamps, with additional fields introduced through migrations. Conversation messages reference sessions, allowing related messages to be removed when a session is deleted. These are implemented record structures, not a verified backup or disaster-recovery policy.
+
+The database initialization path can prune old alerts and unpinned chat sessions using a 30-day cutoff and a stored last-pruned timestamp. The helper is called while initializing the singleton database connection; it is not evidence of a separate continuously scheduled daily maintenance service. Clip records and image vectors follow other lifetimes. Therefore, a generic claim of ``all data retained for 30 days'' would be incorrect.
+
+\input{figures/stores}
+
+A count-limited image index and age-limited relational records may diverge. An alert may remain after its searchable image has been pruned, or a clip record may refer to media whose availability must be checked separately. A practical retention policy would define a minimum evidence package per incident and test deletion across all stores. The current source does not establish that policy. The paper records the implemented mechanisms and their limits instead of treating them as archival guarantees.
+
+\subsection{Chat, Summaries, and Operator Views}
+The chat endpoint receives messages and a supplied list of recent events, formats that list as context, and calls \texttt{gpt-4o-mini}. The summary endpoint receives key moments, formats video names, timestamps, descriptions, and danger flags, and calls \texttt{gpt-4o}. Neither route independently scans the original video in the audited path. Their output is derived from the supplied textual account and may inherit errors or omissions from earlier stages.
+
+The interface includes a live view, multi-camera wall, search, library, statistics, and health pages. These views expose different slices of the same workflow. For example, a count of stored dangerous alerts is a count of system decisions, not an estimate of true incident prevalence. A summary describing patterns in those records must preserve that distinction. Operator-facing explanations should retain links to the underlying timestamp and image when available.
+
+The presence of an acknowledgment field in alert records does not implement supervised retraining. An operator acknowledging a message may mean only that it has been seen. A dismissal may reflect irrelevance, duplicate delivery, or a mistaken model judgment. Converting such actions into labels requires an explicit annotation protocol; otherwise, a proposed feedback loop could train on ambiguous signals.
+
+\subsection{Uploaded-Video Analysis}
+The upload page creates a browser object URL for a selected local video, waits for video availability, seeks through it at 3-s intervals, captures JPEG images, and invokes an upload-specific analysis action. It collects key moments and can create a clip record. This is distinct from the live frame filter and from the semantic-index ingestion endpoint. Sampling a selected file does not imply that the complete file has been durably uploaded to a backend archive.
+
+The source also contains separate analyze and upload API endpoints with mock or placeholder behavior. These endpoints must not be conflated with the page's action-based path. In testing, the exact route invoked by the interface should be logged, and saved media should be reopened in a fresh session to verify persistence. A successful preview based on a local object URL alone is not that verification.
+
+Seeking creates another measurement boundary. Processing every third second of a stored file is a content sampling interval, not necessarily a wall-clock throughput of one image per three seconds. Remote requests and browser seeking determine how long processing takes. Reports should provide video duration, samples attempted, successfully captured samples, successful model decisions, and elapsed processing time separately.
+
+\subsection{Mobile Prototype Boundary}
+The separate Expo/React Native application includes a live camera view, an analysis helper, and local notification functionality. Its authentication screen uses placeholder credential handling, and its notification interface can populate demonstration entries. The model helper returns mock events when the image or API configuration is unavailable and can also fall back after a provider error. These observations justify classifying the mobile application as a prototype rather than a verified extension of the web alert-delivery system \cite{drishtimobile}.
+
+A mock event is useful for interface development but must be excluded from performance reporting. Its randomly selected description and danger flag do not correspond to a labeled incident in the camera image. A future integration test should disable the mock path, require authenticated backend access, and trace one observation through persistence and actual device notification receipt. The current paper claims none of those results.
+
+\subsection{Authentication and Operational Health}
+The web code includes Supabase session helpers. However, the audited middleware invokes its authentication check for the root and protected-route prefix, while other paths can proceed without that check. Inspected API handlers do not establish a uniform authorization boundary. Consequently, authentication integration cannot be presented as complete access control for every camera, image, and database endpoint. This is a source-level limitation; no penetration test was performed.
+
+The health endpoint probes Python, index statistics, device information, and streaming status, checks SQLite, and inspects whether expected configuration names are present. Its aggregate health score is computed from hand-selected deductions. Such a score is an operational indicator, not measured availability, calibrated reliability, or event-detection accuracy. Credential presence also does not prove that a provider will accept a request.
+
+For reproducible testing, health checks are useful preconditions but must be followed by a complete path test. A service can respond to a readiness endpoint while a model request fails, a thumbnail is missing, or a notification destination is incorrect. The evaluation protocol records readiness separately from the success of each observable output. This avoids interpreting a green dashboard as evidence that the system has been validated for deployment.

@@ -1,0 +1,15 @@
+\begin{figure}[!t]\centering
+\begin{tikzpicture}[node distance=7mm]
+\node[box,text width=6.7cm] (event) {Model decision $\rightarrow$ repeated-description check};
+\node[box,text width=6.7cm,below=of event] (persist) {Retained notable event $\rightarrow$ SQLite write attempt};
+\node[box,text width=6.7cm,below=of persist] (danger) {If dangerous: independent channel requests};
+\node[box,text width=1.7cm,below=7mm of danger.south,xshift=-25mm] (email) {Email};
+\node[box,text width=1.7cm,below=7mm of danger.south] (tel) {Telegram};
+\node[box,text width=1.7cm,below=7mm of danger.south,xshift=25mm] (wa) {WhatsApp};
+\node[box,text width=6.7cm,below=8mm of tel] (receipt) {Recipient receipt / acknowledgment\\\textit{requires separate measurement}};
+\draw[flow](event)--(persist);\draw[flow](persist)--(danger);
+\draw[flow](danger.south)--(email.north);\draw[flow](danger.south)--(tel.north);\draw[flow](danger.south)--(wa.north);
+\draw[flow,dashed](email.south)--(receipt.north west);\draw[flow,dashed](tel)--(receipt);\draw[flow,dashed](wa.south)--(receipt.north east);
+\end{tikzpicture}
+\caption{Alert stages have separate success conditions. Dashed arrows identify delivery outcomes that are not established by a successful model decision or route response. The implementation does not provide an atomic transaction across channels.}
+\label{fig:alerts}\end{figure}

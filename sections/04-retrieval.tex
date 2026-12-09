@@ -1,0 +1,49 @@
+\section{INDEXING AND MULTIMODAL RETRIEVAL}
+\subsection{Selection of Images for the Index}
+The searchable image collection is produced by two related paths: eligible background coverage images and selected event images. In both live modes, the analysis counter advances before the gate decision. The fourth-opportunity coverage branch is reached only after the filter or forced check accepts the opportunity, and it additionally requires pose keypoints. It is therefore incorrect to describe the branch as indexing every fourth incoming camera frame, or as independently preserving all scenes excluded from remote interpretation \cite{drishtiweb}.
+
+The distinction has a direct consequence for search. If a query describes a scene that was never indexed, an otherwise effective encoder cannot retrieve that observation. Retrieval quality should therefore be decomposed into evidence coverage and ranking quality. An experiment restricted to images already in the index measures only the latter. An end-to-end experiment must start with the original footage and count relevant incidents omitted during selection.
+
+Event ingestion also differs between live modes. The single-stream path can require a dangerous-event image to bypass its ordinary in-flight embedding limit and sets the request's force flag. Multi-camera slots use a three-request in-flight cap and can skip the event embedding branch when a coverage request was already scheduled for that opportunity. Consequently, the existence of an alert does not guarantee a corresponding dangerous image in the searchable index. This asymmetry is an implementation finding, not an inferred throughput result.
+
+\subsection{Embedding, Duplicate Rejection, and Storage}
+The ingestion endpoint first decodes the image and computes a normalized Jina CLIP v2 embedding with 1024 dimensions. It also prepares a JPEG thumbnail and image hash. Only after embedding does it enter the per-camera duplicate-check critical section. Non-forced images are converted to grayscale, resized to 320 by 180 pixels, and compared with the last stored image for that camera. An SSIM value greater than 0.95 causes the request to return a duplicate-skipped response \cite{drishtiweb}.
+
+The ordering in Fig.~\ref{fig:ingestion} has two separate resource implications. A skipped duplicate avoids a new vector point and thumbnail, but it has already incurred image decoding and model inference. Moving a duplicate check before embedding could avoid that work, but would be a proposed implementation change requiring concurrency and correctness tests. The manuscript does not attribute such savings to the audited code. The per-camera guard instead addresses concurrent requests that might both store a duplicate while keeping model inference outside the lock.
+
+For an accepted image, the service writes a thumbnail and upserts its vector and payload. If the vector write fails, it attempts to remove the just-written thumbnail and returns an error. It updates the per-camera reference image after the successful operation. This is useful local failure handling, but it is not an atomic transaction across all persistence systems. A process crash or separately failing alert write remains a different failure boundary.
+
+\input{figures/ingestion}
+
+The thumbnail generator preserves aspect ratio within a 512-by-288 bounding box and encodes JPEG at quality 80. The stored payload includes camera identifier, supplied timestamp, description, creation time, danger flag, event type, pose category, face visibility, person detection, and motion score. These metadata values come from the caller or model interpretation. They should not be treated as independently verified annotations when computing retrieval accuracy.
+
+\subsection{Text and Image Query Paths}
+The search endpoint accepts text, an image, or both. It rejects an empty request, applies text-pattern checks where text is supplied, and returns a distinct empty-index response when no indexed images exist. If an image is supplied, image embedding takes precedence over text embedding. Otherwise, a keyword-expansion function can append a category-related phrase to the text before encoding. This function is a fixed substring mapping, not a learned query-understanding model.
+
+A normalized query vector $\hat e(q)$ is compared with stored normalized vectors $\hat e(x_i)$. The cosine similarity is
+\begin{equation}
+ s_i=\hat e(q)^{\mathsf T}\hat e(x_i).
+\label{eq:cosine}
+\end{equation}
+Using the similarity in (\ref{eq:cosine}), the code applies a minimum similarity of 0.13 for text and 0.30 for image queries. Both are explicitly labeled testing thresholds in source. Comments suggesting higher future settings do not constitute a calibrated operating point. A proper threshold study must evaluate the precision--recall tradeoff on development data and freeze the setting before testing.
+
+Optional payload filters select a camera and/or images labeled dangerous. Such filtering can improve relevance to an operator's intended scope, but it also makes results dependent on earlier metadata assignment. An incorrectly non-dangerous image can be excluded by a dangerous-only search even if its visual embedding is relevant. This is not an encoder error; it is a metadata-selection error. The evaluation protocol separates these failure classes.
+
+\subsection{Candidate Expansion and Visual Filtering}
+For a requested result count $K$ and index size $N$, the vector query requests up to $\min(3K,N)$ hits, then constructs at most $2K$ candidates for the next stage. Text-query candidates may be sent with their thumbnails and metadata to the remote visual reviewer. Image queries bypass this stage. The remote response is a Boolean keep/reject list; surviving candidates retain their vector order before truncation to $K$. Thus the function called a ``reranker'' acts principally as a visual relevance filter rather than computing a new numerical rank \cite{drishtiweb}.
+
+\input{figures/retrieval}
+
+Figure~\ref{fig:retrieval} shows the query branches. When the reviewer returns a valid all-false list, the result can be empty. When the optional reviewer is unavailable or its response is malformed, the code returns vector candidates. These cases have different meanings: successful rejection is evidence of the reviewer's decision, whereas fallback means that review did not complete. The baseline response does not provide a comprehensive provenance record for that distinction. An evaluation harness should record whether visual review ran, failed, or was skipped, rather than treating every returned thumbnail as confirmed.
+
+The candidate payload exposes a distance calculated as $1-s_i$, while thresholds operate on similarity. These are two representations of the same ranking, but the direction reverses: smaller distance is better and larger similarity is better. Documentation and plots should name the quantity explicitly. A threshold copied between these quantities without conversion would produce an invalid comparison.
+
+\subsection{Caching and Index Evolution}
+Text-only successful results can be stored in a least-recently-used cache with a 600-s time-to-live and a maximum of 100 entries. Image queries bypass this cache. Its key includes normalized text, camera/danger filters, requested result count, and an index-version value. Vector mutations update that version, so an old cached result is not reused under the new version. This protects against a simple stale-result case, but also means that frequent ingestion can lower the hit rate of repeated queries.
+
+Cold and warm retrieval therefore need separate measurements. A repeated query served from cache skips embedding, vector search, and remote review, whereas a cold query performs those stages. Averaging the two without a declared workload makes a query-latency number difficult to reproduce. The stored cache entries also do not turn generated descriptions into verified facts; caching preserves an answer, including any uncertainty or error already present in it.
+
+\subsection{Retention and Evidence Completeness}
+The Qdrant service prunes the collection to a default maximum of 2000 points after ingestion, removing the oldest creation-time entries and corresponding thumbnails. This is a count bound, not a guarantee of a fixed number of days of searchable history. A high accepted-image rate shortens the retained time span; a low rate lengthens it. Since the collection is shared, one active camera can consume a larger fraction of the capacity.
+
+Even when a thumbnail survives, it is only a sampled image. A query result is not a reconstructed video segment showing event onset, development, and resolution. Any interface linking a thumbnail to a clip requires the clip to exist and its timestamp mapping to be valid. These distinctions are central to the paper's use of ``footage retrieval'': the implemented semantic path retrieves indexed frame evidence, while complete video retention remains dependent on the separate recording and clip workflows.

@@ -1,0 +1,13 @@
+\begin{figure}[!t]\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[box,text width=6.7cm] (in) {Eligible coverage image or selected event image};
+\node[box,text width=6.7cm,below=of in] (emb) {Decode image; compute 1024-dimensional vector\\prepare JPEG thumbnail and hash};
+\node[decision,text width=3.5cm,below=of emb] (dup) {Not forced and SSIM $>0.95$?};
+\node[box,text width=3.5cm,below=of dup] (store) {Write thumbnail + vector payload\\update camera reference; prune};
+\node[box,text width=1.3cm] (skip) at (3.2,-3.05) {Skip new storage};
+\draw[flow](in)--(emb);\draw[flow](emb)--(dup);
+\draw[flow](dup)--node[lab,left]{no}(store);
+\draw[flow](dup.east)--node[lab,above]{yes}(skip.west);
+\end{tikzpicture}
+\caption{Ingestion order. Duplicate rejection can reduce stored points, but the embedding computation has already occurred. Forced requests bypass SSIM rejection. The per-camera guard covers the duplicate check and storage update.}
+\label{fig:ingestion}\end{figure}

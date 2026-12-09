@@ -1,0 +1,11 @@
+\begin{figure}[!t]\centering
+\begin{tikzpicture}[x=.052cm,y=1.1cm]
+\draw[->] (0,0)--(110,0) node[below left,font=\footnotesize]{Assumed constant power (W)};
+\draw[->] (0,0)--(0,2.8) node[above right,font=\footnotesize]{Energy in 24 h (kWh)};
+\foreach \x/\y in {10/.24,25/.6,50/1.2,100/2.4}{\fill (\x,\y) circle (2pt);\draw (\x,0)--(\x,-.05) node[below,font=\scriptsize]{\x};}
+\foreach \y in {.6,1.2,1.8,2.4}{\draw (-1,\y)--(1,\y);\node[left,font=\scriptsize] at (0,\y){\y};}
+\draw[thick] (0,0)--(100,2.4);
+\node[font=\footnotesize,align=center] at (58,2.3){Calculated sensitivity\\\textbf{not device measurements}};
+\end{tikzpicture}
+\caption{Static energy sensitivity from (\ref{eq:energy}). The assumed power values are illustrative inputs; no hardware or DRISHTI AI energy result is inferred from this line.}
+\label{fig:energy}\end{figure}

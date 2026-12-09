@@ -1,0 +1,28 @@
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,text width=2.5cm] (sources) at (0,0) {Webcam / configured DVR\\\textit{video input}};
+\node[box,text width=3.2cm] (browser) at (4.1,0) {Browser canvas\\BlazeFace + MoveNet\\per-camera frame gate};
+\node[box,text width=3.1cm] (web) at (8.5,0) {Next.js server action\\selected JPEG + hints};
+\node[box,text width=2.5cm] (remote) at (12.5,0) {Remote vision model\\structured event};
+\node[box,text width=3.2cm] (py) at (4.1,-2.4) {FastAPI ingestion\\Jina image embedding\\SSIM duplicate test};
+\node[box,text width=3.1cm] (index) at (8.5,-2.4) {Qdrant vectors + payload\\JPEG thumbnail files};
+\node[box,text width=2.5cm] (alerts) at (12.5,-2.4) {SQLite alert records\\email / Telegram /\\WhatsApp attempts};
+\node[box,text width=2.5cm] (query) at (0,-4.8) {Operator query\\text or image};
+\node[box,text width=3.2cm] (search) at (4.1,-4.8) {FastAPI retrieval\\query embedding\\camera / danger filters};
+\node[box,text width=3.1cm] (rank) at (8.5,-4.8) {Vector candidates\\optional visual filtering\\for text queries};
+\node[box,text width=2.5cm] (result) at (12.5,-4.8) {Search results\\thumbnail + timestamp\\operator review};
+\draw[flow] (sources)--(browser);
+\draw[{Latex[length=2mm]}-{Latex[length=2mm]},thick] (browser)--(web);
+\draw[{Latex[length=2mm]}-{Latex[length=2mm]},thick] (web)--(remote);
+\draw[flow] (browser)--node[lab,left]{selected images}(py);
+\draw[flow] (py)--(index);
+\draw[flow] (remote)--(alerts);
+\draw[flow] (query)--(search);
+\draw[flow] (search)--(rank);
+\draw[flow] (index)--node[lab,right]{candidates}(rank);
+\draw[flow] (rank)--(result);
+\end{tikzpicture}
+\caption{System architecture at the pinned revision. Arrows denote data dependencies; double arrows show model requests and returned decisions. They do not guarantee execution or delivery. Video reaches the browser through webcam capture or configured DVR transport. Only eligible images enter the remote-analysis and ingestion paths. Search returns indexed images rather than an automatically reconstructed incident video.}
+\label{fig:architecture}
+\end{figure*}

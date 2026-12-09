@@ -1,0 +1,12 @@
+\begin{figure*}[!t]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,dashed,text width=3cm] (edge) at (0,0) {Near-camera tier\\detector + tracker\\learned scene baseline};
+\node[box,dashed,text width=3cm] (segments) at (4,0) {Temporal grouping\\candidate segments\\reviewed selection policy};
+\node[box,dashed,text width=3cm] (cloud) at (8,0) {Remote interpretation\\event understanding\\cross-camera correlation};
+\node[box,dashed,text width=3cm] (review) at (12,0) {Operator adjudication\\confirmed labels\\incident review};
+\node[box,dashed,text width=7cm] (train) at (6,-2) {Curated training set $\rightarrow$ held-out validation\\versioned model and index $\rightarrow$ staged rollout / rollback};
+\draw[flow,dashed](edge)--(segments);\draw[flow,dashed](segments)--(cloud);\draw[flow,dashed](cloud)--(review);
+\draw[flow,dashed](review.south)|-(train.east);\draw[flow,dashed](train.west)-|(edge.south);
+\end{tikzpicture}
+\caption{Proposed extension derived from the supplied architecture brief. All dashed blocks are future work, not implemented or measured capabilities at the pinned baseline. Operator acknowledgment alone is insufficient as a training label.}
+\label{fig:future}\end{figure*}

@@ -1,0 +1,21 @@
+\begin{figure}[!t]\centering
+\begin{tikzpicture}[node distance=6mm]
+\node[box,text width=4.4cm] (frame) {Scheduled canvas observation + latest hints};
+\node[decision,text width=3cm,below=of frame] (motion) {Warmup complete and motion $\geq0.02$?};
+\node[decision,text width=3cm,below=of motion] (score) {Heuristic score $\geq22$?};
+\node[decision,text width=3cm,below=of score] (cool) {Emergency condition or cooldown elapsed?};
+\node[box,text width=3cm,below=of cool] (accept) {Filter accepts};
+\node[box,text width=1.3cm] (reject) at (3.2,-3.1) {Filter rejects};
+\node[box,text width=6.6cm,below=8mm of accept] (union) {Caller: filter accepts \textbf{OR} forced check is due\\$\rightarrow$ attempt capture and remote interpretation};
+\draw[flow](frame)--(motion);
+\draw[flow](motion)--node[lab,right]{yes}(score);
+\draw[flow](score)--node[lab,right]{yes}(cool);
+\draw[flow](cool)--node[lab,right]{yes}(accept);
+\draw[flow](motion.east)-|node[lab,pos=.25,above]{no}(reject.north);
+\draw[flow](score.east)--node[lab,above]{no}(reject.west);
+\draw[flow](cool.east)-|node[lab,pos=.25,above]{no}(reject.south);
+\draw[flow](accept)--(union);
+\draw[flow,dashed](reject.east)--++(.45,0)|-(union.east);
+\end{tikzpicture}
+\caption{Live selection logic. Rejection skips remote interpretation unless the independent forced-check condition overrides it. Emergency conditions bypass the cooldown, but do not bypass the earlier motion gate.}
+\label{fig:gate}\end{figure}

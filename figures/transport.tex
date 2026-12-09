@@ -1,0 +1,12 @@
+\begin{figure}[!t]\centering
+\begin{tikzpicture}[node distance=7mm]
+\node[box,text width=6.7cm] (dvr) {Configured DVR / camera source};
+\node[box,text width=6.7cm,below=of dvr] (trans) {Configured FFmpeg transcode + MediaMTX};
+\node[box,text width=6.7cm,below=of trans] (browser) {Browser WebRTC video track $\rightarrow$ canvas};
+\node[box,text width=6.7cm,below=of browser] (signal) {Next.js WHEP route $\rightarrow$ FastAPI stream route\\$\rightarrow$ MediaMTX signaling endpoint};
+\draw[flow] (dvr)--node[lab,right]{source media}(trans);
+\draw[flow] (trans)--node[lab,right]{WebRTC media}(browser);
+\draw[flow,dashed] (browser)--node[lab,right]{offer / answer handshake}(signal);
+\end{tikzpicture}
+\caption{DVR input separates media transport (solid arrows) from HTTP signaling (dashed arrow). Webcam capture enters at the browser without the DVR transport stages. Availability depends on the configured recorder, codec, network, and services.}
+\label{fig:transport}\end{figure}

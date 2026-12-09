@@ -1,0 +1,17 @@
+\begin{figure*}[!t]\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[box,text width=2.4cm] (q) at (0,0) {Text / image query\\validate request};
+\node[box,text width=3cm] (embed) at (3.8,0) {Text expansion + encoder\\or image encoder};
+\node[box,text width=3.2cm] (vec) at (8,0) {Qdrant cosine search\\testing threshold + filters\\up to $3K$ hits};
+\node[box,text width=2.8cm] (cand) at (12.2,0) {Up to $2K$ candidates\\in vector order};
+\node[box,text width=3cm] (cache) at (3.8,-2.2) {Valid text-cache hit\\return cached result};
+\node[box,text width=3.2cm] (review) at (8,-2.2) {Text: optional visual review\\Boolean keep/reject list};
+\node[box,text width=2.8cm] (out) at (12.2,-4.3) {At most $K$ results\\or no relevant result};
+\draw[flow](q)--(embed);\draw[flow](embed)--(vec);\draw[flow](vec)--(cand);
+\draw[flow,dashed](q.south)|-(cache.west);
+\draw[flow](cand.south)|-node[lab,pos=.7,above]{text}(review.east);
+\draw[flow](review.south)|-node[lab,pos=.7,above]{kept subset / fallback candidates}(out.west);
+\draw[flow](cand.east)--++(.7,0)|-node[lab,pos=.65,right]{image: no review}(out.east);
+\end{tikzpicture}
+\caption{Retrieval branches. The text cache is checked before query encoding. Visual review filters text candidates; failure returns the vector candidates, while a valid all-false decision can return no results. Image queries bypass both the text cache and visual review.}
+\label{fig:retrieval}\end{figure*}
