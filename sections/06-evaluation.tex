@@ -23,16 +23,16 @@ The unchanged sequence exercises motion rejection. The alternating sequence init
 
 The main result is that the filter is selective in a fixture-dependent way, including cases where nearly every opportunity is accepted. The roughly 90\% filtering figure quoted in the filter's source comment is therefore a design expectation, not an observed system statistic. The experiment also excludes the forced wrapper, which can submit images even when the filter rejects every opportunity. Applying the static fixture's zero acceptance to API cost would omit the forced path entirely; the cost model below therefore uses forced-inclusive call counts.
 
-The same harness structure extends to real input: a permissioned \SIrange{10}{15}{\minute} recording split into empty, walking, sitting, and crouching conditions runs the actual BlazeFace, MoveNet, and gate, and yields accepted opportunities divided by all opportunities per condition. Figure~\ref{fig:regression} plots the executed synthetic gate outcomes.
+A future real-input run would use a permissioned \SIrange{10}{15}{\minute} recording split into empty, walking, sitting, and crouching conditions, run the actual BlazeFace, MoveNet, and gate, and report accepted opportunities divided by all opportunities per condition; no such run is reported here. Figure~\ref{fig:regression} plots the executed synthetic gate outcomes.
 \input{figures/regression}
 
 \subsection{Storage and Cache Regression Contracts}
-\texttt{benchmarks/pipeline-tests.py} extracts the pinned Python modules into a temporary directory and executes the actual ingestion router, SSIM implementation, local Qdrant service, and search-cache code. A deterministic 1024-dimensional encoder and an unavailable-reviewer fallback isolate these contracts from model downloads and provider calls. All four tests passed: identical images gave SSIM $=1>0.95$ and left one point; forcing that image created a second point; pruning 2001 points retained 2000 and removed the oldest point and thumbnail; ingestion changed the cache key and the next identical query recomputed its embedding. The preceding warm query reused the cache. Old-version entries remain physically present until eviction; invalidation means they cannot be reused with the new key. Dependency versions and source hashes accompany the output.
+\texttt{benchmarks/pipeline-tests.py} extracts the pinned Python modules into a temporary directory and executes the actual ingestion router, SSIM implementation, local Qdrant service, and search-cache code. A deterministic 1024-dimensional encoder and an unavailable-reviewer fallback isolate these contracts from model downloads and provider calls. Table~\ref{tab:contracts} records four passing tests: identical images gave SSIM $=1>0.95$ and left one point; forcing that image created a second point; pruning 2001 points retained 2000 and removed the oldest point and thumbnail; ingestion changed the cache key and the next identical query recomputed its embedding. The preceding warm query reused the cache. Old-version entries remain physically present until eviction; invalidation means they cannot be reused with the new key. Dependency versions and source hashes accompany the output.
 
 \begin{table}[!t]
 \caption{Executed Storage and Cache Regression Contracts}
 \label{tab:contracts}\centering\footnotesize
-\begin{tabular}{L{2.2cm}L{2.6cm}L{1.9cm}c}
+\setlength{\tabcolsep}{3pt}\begin{tabular}{L{2.0cm}L{2.4cm}L{1.8cm}c}
 \toprule Contract & Expected & Observed & Result\\\midrule
 Duplicate rejection & Second identical image skipped & SSIM $=1>0.95$; one point retained & Pass\\
 Forced ingestion & Flag overrides duplicate skip & Second point created & Pass\\
@@ -64,7 +64,7 @@ Forced-only opportunities & 110 & 52\\
 Long-run forced rate (per hour) & 109.09 & 51.43\\\bottomrule
 \end{tabular}
 \end{table}
-\input{figures/requests}
+
 
 Let $G$ be gate-accepted opportunities and $B$ forced opportunities over a fixed schedule. The number selected by their union is
 \begin{equation}
@@ -104,22 +104,22 @@ In (\ref{eq:tokens}), image-equivalent tokens must be included in the reported i
 
 Image accounting must be model-specific. Official documentation assigns 85 base tokens to a low-detail \texttt{gpt-4o} image and 2833 to a low-detail \texttt{gpt-4o-mini} image~\cite{visiontokens}. Text and output usage are additional. Token accounting is therefore model-specific, as the worked values in Table~\ref{tab:cost} show. The baseline live action uses \texttt{gpt-4o}; replacing it requires a separate quality evaluation.
 
-The dated October 2024 tariff lists uncached input/output prices per million tokens of US\$2.50/US\$10.00 for \texttt{gpt-4o-2024-08-06} and US\$0.15/US\$0.60 for \texttt{gpt-4o-mini-2024-07-18}~\cite{historicalpricing}. All cost values below are computed from this dated tariff, the token counts above, and the stated local-inference assumptions.
+The dated October 2024 tariff lists uncached input/output prices per million tokens of US\$2.50/US\$10.00 for \texttt{gpt-4o-2024-08-06} and US\$0.15/US\$0.60 for \texttt{gpt-4o-mini-2024-07-18}~\cite{historicalpricing}. The image-only model below combines those dated prices with the official low-detail token counts; it is not a current bill.
 
 \begin{table}[!t]
-\caption{Modeled Interpretation Cost (Image Input Only; Text and Output Tokens Additional)}
+\caption{Modeled Image-Only and Marginal Electricity Cost per Camera-Hour}
 \label{tab:cost}\centering\footnotesize
-\begin{tabular}{L{2.5cm}rr rr}
-\toprule Configuration & Tokens/call & \multicolumn{1}{c}{US\$/call} & \multicolumn{1}{c}{US\$/1{,}000} & \multicolumn{1}{c}{US\$/cam-h}\\\midrule
-Hosted \texttt{gpt-4o} & 85 & 0.00021 & 0.21 & 0.023\\
-Hosted \texttt{gpt-4o-mini} & 2833 & 0.00043 & 0.43 & 0.047\\
-Local Qwen2.5-VL-7B (AWQ) & -- & 0.00002 & 0.02 & 0.002\\\bottomrule
+\setlength{\tabcolsep}{3pt}\begin{tabular}{L{2.6cm}rr}
+\toprule Configuration & Floor (110/h) & Ceiling (1200/h)\\\midrule
+Hosted \texttt{gpt-4o}, image only & US\$0.0234 & US\$0.2550\\
+Hosted \texttt{gpt-4o-mini}, image only & US\$0.0467 & US\$0.5099\\
+Local model, electricity & US\$0.0021 & US\$0.0225\\\bottomrule
 \end{tabular}
 \end{table}
-\input{figures/costchart}
-\input{figures/costline}
 
-The bill must include all successful and charged failed requests, retrieval review, chat, and summaries. Provider notification fees, hardware, storage, electricity, and network costs are separate terms. Populating \eqref{eq:tokens} with recorded usage refines these modeled values without changing the accounting structure. The local figure is electricity only: at an assumed \SI{150}{\watt} draw and \SI{3}{\second} per inference, one call consumes \SI{0.125}{\watt\hour}, about US\$0.00002 at US\$0.15 per \si{\kwh}. Local interpretation is therefore roughly an order of magnitude cheaper per call than the hosted baseline and about twenty times cheaper than the hosted mini model, whose image-token accounting outweighs its lower token price; hardware amortization is excluded from all three rows.
+The bounds use the single-stream ideal grid and assume a call for every selected opportunity; actual gate and forced-check overlap determines the count. The local row assumes an incremental \SI{150}{\watt} for \SI{3}{\second} per call, giving \SI{0.125}{\watt\hour} and US\$0.00001875 at US\$0.15 per \si{\kwh}. This is a proposed-model scenario, not a measured checkpoint or a complete operating cost. A \SI{3}{\second} serial service time would imply approximately 9\% utilization at 110 calls/hour and 100\% at 1200 calls/hour for one stream; four \SI{10}{\second} slots at 360 calls/hour each imply 120\% before embedding, decoding, or retries. The filter fixture with 119 acceptances out of 120 demonstrates why the forced-only count cannot be treated as a cap.
+
+For $N$ calls with $L$ uncached text-input tokens and $O$ output tokens per call, the modeled hosted charges are $N[(85+L)2.50+10O]/10^6$ US dollars for \texttt{gpt-4o} and $N[(2833+L)0.15+0.60O]/10^6$ US dollars for \texttt{gpt-4o-mini}. Cached tokens, retries, and model-specific output must be recorded separately under~\eqref{eq:tokens}. For example, an explicitly assumed $L=1000$ and $O=100$ raises the \texttt{gpt-4o} cost to US\$0.0037125 per call; this is a sensitivity example, not logged usage. The local deployment cost would additionally include idle draw $P_{\rm idle}T$, hardware amortization, storage, and maintenance beyond the incremental $N P_{\rm inc}t$ term. No checkpoint was loaded or compared for event quality, so the rows establish no price--quality ranking.
 
 \subsection{Local Capacity, Storage, and Energy}
 Let $f_\ell$ be the target local inference rate per camera, $t_\ell$ the mean service time in seconds, and $N_{\mathrm{cam}}$ the number of cameras sharing a serial inference resource. A simple utilization estimate is
@@ -143,7 +143,7 @@ Electrical energy requires power over time. With power $P(t)$ in watts and time 
  E_{\mathrm{local}}=\frac{1}{3.6\times10^6}\int_0^T P(t)\,dt.
 \label{eq:energy}
 \end{equation}
-Table~\ref{tab:energy} evaluates \eqref{eq:energy} at explicitly assumed constant loads; a host running local interpretation at an average \SI{25}{\watt} accordingly budgets \SI{0.60}{\kwh} per day.
+Table~\ref{tab:energy} evaluates \eqref{eq:energy} at explicitly assumed constant loads; the \SI{25}{\watt} row represents only a generic constant-load example, not a host running the proposed model.
 \begin{table}[!t]
 \caption{Assumed Constant-Load Energy Over \SI{24}{\hour}}
 \label{tab:energy}\centering\footnotesize
@@ -152,7 +152,7 @@ Table~\ref{tab:energy} evaluates \eqref{eq:energy} at explicitly assumed constan
 10 & 0.24\\25 & 0.60\\50 & 1.20\\100 & 2.40\\\bottomrule
 \end{tabular}
 \end{table}
-\input{figures/energy}
+
 Reduced remote requests alone do not establish local energy savings: perception and embedding add local work, and provider-side energy lies outside a local wall meter. Matched configurations require equal footage, duration, and a declared quality target.
 
 \section{End-To-End Evaluation Protocol}
@@ -214,7 +214,7 @@ Actual API usage records should supply token counts, model identifiers, cache us
 \subsection{Uncertainty, Failure Injection, and Reproducibility}
 Use confidence intervals that respect correlated observations. Frames from one event or camera are not independent experimental units. A camera- or incident-level resampling scheme can better reflect variability than treating thousands of adjacent frames as thousands of independent trials. Publish the matching tolerance, random seeds where relevant, excluded data, and every failed run with its reason.
 
-Failure injection should include model timeout, malformed output, unavailable vector storage, missing thumbnails, interrupted DVR transport, and unavailable notification providers. Recovery tests should determine whether processing resumes, whether duplicate records appear, and whether the operator sees the degraded state. These tests must run in an isolated environment with test recipients; the present manuscript does not report sending live alerts for evaluation.
+Failure injection should include model timeout, malformed output, unavailable vector storage, missing thumbnails, interrupted DVR transport, and unavailable notification providers. Recovery tests should determine whether processing resumes, whether duplicate records appear, and whether the operator sees the degraded state. Such tests require an isolated environment with test recipients and a logged result for each channel.
 
 The reproducibility package should contain the pinned source revisions, workload manifest, fixture generator, analysis scripts, prompts/settings, raw counters, and derived tables. Private footage need not be released, but its access restrictions and annotation procedure must be stated. Table~\ref{tab:pending} records the system-level quantities that the protocol is designed to produce, separating them from the executed and modeled results above.
 

@@ -12,7 +12,7 @@ Temporal behavior introduces additional uncertainty. Latest local hints may not 
 
 Retrieval depends on selected evidence, model representation, thresholds, metadata, and retention. A relevant image can be absent, pruned, excluded by an incorrect danger flag, or filtered out by the visual reviewer. Conversely, reviewer failure can return vector candidates without confirmation. These cases need distinct labels in error analysis. Error analysis therefore labels missing evidence, irrelevant results, and reviewer fallback as distinct outcomes, rather than treating every nonempty search response as successful retrieval.
 
-External validity is limited by the absence of a labeled, held-out surveillance study and a complete delivery test. The proposed protocol specifies how to obtain that evidence, but a protocol is not a result. Published component performance cannot fill this gap. The system should therefore be evaluated as an implementation prototype until its intended camera conditions, workload, and operator use are tested.
+External validity is limited by the absence of a labeled, held-out surveillance study and a complete delivery test. The executed results cover filter and storage/cache behavior; a labeled footage study and delivery trace would quantify the remaining outcomes. The system should therefore be evaluated as an implementation prototype until its intended camera conditions, workload, and operator use are tested.
 
 \subsection{Proposed Edge and Cloud Extension}
 The proposed extension replaces the browser-centered local tier with a near-camera processing tier containing a detector/tracker and a learned per-camera baseline. Candidate temporal segments would be grouped before remote interpretation, and confirmed incidents could be correlated across cameras. Operator review would supply curated feedback for later updates. Figure~\ref{fig:future} presents this as future architecture, with a visual distinction from the implemented paths.
@@ -29,13 +29,17 @@ Changing the retrieval encoder requires an index-version policy. Vectors from in
 \subsection{Operational Improvements to Test}
 The audit suggests several concrete candidates for future work: move an appropriate duplicate test before expensive embedding; make background coverage independent of the alert gate when required by retrieval objectives; expose visual-review fallback in responses; and align error handling between single- and multi-camera paths. These are proposed changes, not silently assumed improvements in the reported baseline.
 
+\subsection{Proposed Local Interpretation Model}
+A quantized local vision--language model is an architectural option, not an implemented path at revision \texttt{c508ad9}. The cited Qwen2.5-VL report describes a candidate model family~\cite{qwen25vl}; the audited code invokes a remote model. No checkpoint size, peak video memory, inference latency, or event quality was measured on the target hardware, so no GPU fit or outage-resilience claim follows. Substituting a local model would require a compatible structured-output adapter, isolated deployment, and a matched quality evaluation. Local interpretation would change only that request path; search review, chat, and notification providers would still require separate privacy and network assessment. Table~\ref{tab:cost} models only marginal electricity under assumptions, with idle power and hardware costs outside that row.
+
 \section{Conclusion}
 \label{sec:conclusion}
 DRISHTI AI integrates browser-side perception and heuristic selection with remote event interpretation, structured persistence, provider notifications, and multimodal image retrieval. The source audit reveals distinct transport, single-stream, multi-camera, ingestion, query, assistance, upload, and prototype mobile paths. These paths have separate success conditions and resource boundaries.
 
-Regression tests of gate ordering accept 0, 1, and 119 observations from three 120-opportunity fixtures; all four isolated storage/cache contracts pass. Exact-grid analysis derives \SI{33}{\second} and \SI{70}{\second} forced intervals for the audited strict thresholds, while cost and energy equations expose the assumptions required for resource claims. These findings support reproducible implementation analysis; they do not establish surveillance accuracy, delivered-alert reliability, or superiority over published systems. The next contribution should be a matched footage evaluation with independent labels, actual provider usage, and whole-system power measurements.
+Regression tests of gate ordering accept 0, 1, and 119 observations from three 120-opportunity fixtures; all four isolated storage/cache contracts pass. Exact-grid analysis derives \SI{33}{\second} and \SI{70}{\second} forced intervals for the audited strict thresholds, while Table~\ref{tab:cost} bounds image-only hosted charges and proposed-model marginal electricity under stated assumptions. These findings support reproducible implementation analysis. Event accuracy, delivered-alert reliability, and comparative model quality remain unmeasured. The next contribution should be a matched footage evaluation with independent labels, actual provider usage, and whole-system power measurements.
 
 \section*{Ethics and Research Scope}
+\label{sec:ethics}
 The reported executable experiment uses synthetic pixel arrays and supplied pose coordinates. It does not collect participant footage or evaluate identifiable people. The source audit does not use private runtime databases, camera recordings, or credentials. Public benchmark descriptions are discussed as comparison context; the manuscript does not claim that those datasets have been processed by DRISHTI AI.
 
 A future footage study requires documented permission, access restrictions, retention/deletion procedures, and the applicable institutional review determination. No institutional exemption or approval is claimed here. Generated danger categories should support human review rather than be treated as independently established facts about a person. In particular, a visual ``medical'' label is not a clinical finding, and a ``suspicious'' label does not establish intent.
@@ -43,18 +47,4 @@ A future footage study requires documented permission, access restrictions, rete
 Selected frames are transmitted to a third-party model API for interpretation, and text-query review may transmit stored thumbnails. A deployment therefore needs an explicit purpose, notice and an applicable consent or other lawful basis, restricted access, and deletion rules covering local stores and provider handling. India\textquotesingle s Digital Personal Data Protection Act, 2023 provides the statutory framework; applicability and provision-specific commencement must be checked for the deployment~\cite{dpdp}. SQLite age-based pruning and a 2000-point image limit do not establish a complete retention policy. The present audit claims neither legal compliance nor a later correction of the authorization gaps described in Section~\ref{sec:operations}.
 
 \section*{Data and Code Availability}
-The accompanying artifact contains the LaTeX source, vector diagrams, filter and component-test harnesses, generated fixtures, recorded outputs, and static calculations. The product repositories cited in this paper are private; access to their pinned revisions is required to rerun the filter harness and verify implementation paths. No public release permission for the private implementation or camera data is implied. The present experiment creates no real-world surveillance dataset.
-
-\section*{Author Contributions}
-[1] \textbf{Mukul Mishra}: Conceptualization, System Architecture, Software Implementation, Methodology, Investigation, Resource Modeling and Formal Analysis, Benchmarking, Writing---Original Draft, Project Administration.\\
-{[2]} \textbf{Yuvraj Sharma}: Implementation Support, Validation, Data Curation, Visualization, Writing---Review and Editing.\\
-{[3]} \textbf{Rajesh Kumar}: Literature Survey Support, Validation Support, Review.\\
-{[4]} \textbf{Dr. Gaganjot Kaur}: Mentoring, Supervision, and Guidance.
-
-\textit{All authors have read and approved the final manuscript.}
-
-\section*{Acknowledgment}
-The authors thank Dr. Gaganjot Kaur for mentorship and guidance during this work.
-
-\section*{Conflict of Interest}
-The authors declare no conflict of interest.
+The accompanying paper repository contains the LaTeX source, vector diagrams, filter and component-test harnesses, generated fixtures, recorded outputs, and static calculations. The product repositories cited in this paper are private; access to their pinned revisions is required to rerun the filter harness and verify implementation paths. No public release permission for the private implementation or camera data is implied. The present experiment creates no real-world surveillance dataset.

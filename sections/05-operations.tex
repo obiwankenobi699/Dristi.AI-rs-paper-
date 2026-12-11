@@ -9,7 +9,7 @@ Figure~\ref{fig:alerts} separates decision creation, storage, provider requests,
 
 \input{figures/alerts}
 
-Duplicate-description suppression occurs before the retained event's downstream handling. It should not be confused with provider idempotency. The rule compares generated text, while reliable delivery deduplication would need a stable event/message identifier across retries. A repeated incident can have similar language, and a retried notification can have identical language without representing a second incident. The proposed evaluation records both cases separately.
+Duplicate-description suppression occurs before the retained event's downstream handling. The rule compares generated text. Provider delivery idempotency would require a stable event or message identifier across retries. A repeated incident can have similar language, and a retried notification can have identical language without representing a second incident. The proposed evaluation records both cases separately.
 
 \subsection{SQLite and Image-Store Lifetimes}
 SQLite is initialized with write-ahead logging and foreign-key support. Its schema contains clips, alerts, chat sessions, and chat messages. Alert fields include camera, description, event type, danger flag, and timestamps, with additional fields introduced through migrations. Conversation messages reference sessions, allowing related messages to be removed when a session is deleted. These are implemented record structures, not a verified backup or disaster-recovery policy.
@@ -29,7 +29,7 @@ The interface includes a live view, multi-camera wall, search, library, statisti
 \subsection{Uploaded-Video Analysis}
 The upload page creates a browser object URL for a selected local video, waits for video availability, seeks through it at \SI{3}{\second} intervals, captures JPEG images, and invokes an upload-specific analysis action. It collects key moments and can create a clip record. This is distinct from the live frame filter and from the semantic-index ingestion endpoint. Sampling a selected file does not imply that the complete file has been durably uploaded to a backend archive.
 
-The source also contains separate analyze and upload API endpoints with mock or placeholder behavior. These endpoints must not be conflated with the page's action-based path. In testing, the exact route invoked by the interface should be logged, and saved media should be reopened in a fresh session to verify persistence. A successful preview based on a local object URL alone is not that verification.
+The source also contains separate analyze and upload API endpoints with mock or placeholder behavior. These endpoints has a different purpose from the page's action-based path. In testing, the exact route invoked by the interface should be logged, and saved media should be reopened in a fresh session to verify persistence. A successful preview based on a local object URL alone is not that verification.
 
 \subsection{Mobile Prototype Boundary}
 The separate Expo/React Native application includes a live camera view, an analysis helper, and local notification functionality. Its authentication screen uses placeholder credential handling, and its notification interface can populate demonstration entries. The model helper returns mock events when the image or API configuration is unavailable and can also fall back after a provider error. These observations justify classifying the mobile application as a prototype rather than a verified extension of the web alert-delivery system \cite{drishtimobile}.

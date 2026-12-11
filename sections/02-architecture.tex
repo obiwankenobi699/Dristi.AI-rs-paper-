@@ -1,3 +1,4 @@
+\Needspace{10\baselineskip}
 \section{Methodology}
 \label{sec:method}
 \subsection{Evidence and Revision Control}
@@ -11,11 +12,11 @@ Table~\ref{tab:evidence} gives executable provenance at revision \texttt{c508ad9
 \label{tab:evidence}\centering\footnotesize
 \begin{tabular}{L{3.2cm}L{10.2cm}L{2cm}}
 \toprule Claim & File::Function & Verified By\\\midrule
-Gate ordering & \texttt{lib/frame-filter.ts::FrameFilter.shouldSend} & Executed\\
+Gate ordering & \texttt{lib/frame-filter.ts::FrameFilter.evaluate} & Executed\\
 Duplicate rejection / force & \texttt{scripts/routers/embed.py::embed\_frame}; \texttt{scripts/services/dedup\_service.py::FrameDedup.is\_duplicate} & Executed\\
 2000-point retention & \texttt{scripts/services/qdrant\_service.py::prune} & Executed\\
 Versioned query cache & \texttt{scripts/routers/search.py::search}, \texttt{\_ck}; \texttt{scripts/services/qdrant\_service.py::upsert} & Executed\\
-Remote event interpretation & \texttt{app/pages/realtimeStreamPage/actions.ts::analyzeFrame} & Read only\\
+Remote event interpretation & \texttt{app/pages/realtimeStreamPage/actions.ts::detectEvents} & Read only\\
 DVR peer connection & \texttt{lib/streams/dvr.ts::createDvrStream} & Read only\\\bottomrule
 \end{tabular}
 \end{table*}
@@ -55,6 +56,6 @@ Health/retention & Service probes; database/index maintenance & Readiness indica
 \end{table*}
 
 \subsection{Data Objects and Temporal Meaning}
-Four object types connect the system. A captured image is a transient observation. An interpreted event contains a description, category, danger flag, pose category, and model-reported confidence. An indexed point contains a vector and searchable payload. A clip record describes a recording or upload and may refer to a media location. Treating these objects as interchangeable would overstate the completeness of the evidence archive.
+Four object types connect the system. A captured image is a transient observation. An interpreted event contains a description, category, danger flag, pose category, and model-reported confidence. An indexed point contains a vector and searchable payload. A clip record describes a recording or upload and may refer to a media location. Their distinct identifiers and lifetimes delimit what each record can establish.
 
 Time has several meanings in the implementation. The live caller captures a session-relative timestamp before waiting for the remote response. Persistence also records a wall-clock creation timestamp. The index stores the supplied timestamp and its own creation time. These values answer different questions: when the observation was sampled, when it was processed, and when it was stored. A cross-camera incident system would require a common capture-time convention and clock-error treatment, neither of which follows from storing a camera identifier.

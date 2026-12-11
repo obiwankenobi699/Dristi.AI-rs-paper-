@@ -21,6 +21,22 @@
 \providecommand{\BIBdecl}{\relax}
 \BIBdecl
 
+\bibitem{vadsurvey}
+\BIBentryALTinterwordspacing
+L.~Zhu, L.~Wang, A.~Raj, T.~Gedeon, and C.~Chen, ``Advancing video anomaly
+  detection: A concise review and a new dataset,'' in \emph{Advances in Neural
+  Information Processing Systems, Datasets and Benchmarks Track}, 2024.
+  [Online]. Available:
+  \url{https://proceedings.neurips.cc/paper_files/paper/2024/file/a3c5af1f56fc73eef1ba0f442739f5ca-Paper-Datasets_and_Benchmarks_Track.pdf}
+\BIBentrySTDinterwordspacing
+
+\bibitem{dpdp}
+\BIBentryALTinterwordspacing
+{Government of India}, ``The digital personal data protection act, 2023,'' Act
+  No. 22 of 2023, Gazette of India, 2023. [Online]. Available:
+  \url{https://www.meity.gov.in/static/uploads/2024/02/Digital-Personal-Data-Protection-Act-2023.pdf}
+\BIBentrySTDinterwordspacing
+
 \bibitem{noscope}
 \BIBentryALTinterwordspacing
 D.~Kang, J.~Emmons, F.~Abuzaid, P.~Bailis, and M.~Zaharia, ``{NoScope}:
@@ -33,7 +49,7 @@ D.~Kang, J.~Emmons, F.~Abuzaid, P.~Bailis, and M.~Zaharia, ``{NoScope}:
 \BIBentryALTinterwordspacing
 D.~Kang, P.~Bailis, and M.~Zaharia, ``{BlazeIt}: Optimizing declarative
   aggregation and limit queries for neural network-based video analytics,''
-  \emph{Proceedings of the VLDB Endowment}, vol.~13, no.~4, pp. 533--546, 2019.
+  \emph{Proceedings of the VLDB Endowment}, vol.~13, no.~4, pp. 533--546, 2020.
   [Online]. Available: \url{https://www.bailis.org/papers/blazeit-vldb2020.pdf}
 \BIBentrySTDinterwordspacing
 
@@ -51,7 +67,8 @@ K.~Hsieh, G.~Ananthanarayanan, P.~Bodik, S.~Venkataraman, P.~Bahl,
 \BIBentryALTinterwordspacing
 Y.~Li, A.~Padmanabhan, P.~Zhao, Y.~Wang, G.~H. Xu, and R.~Netravali,
   ``{Reducto}: On-camera filtering for resource-efficient real-time video
-  analytics,'' in \emph{Proceedings of ACM SIGCOMM}, 2020. [Online]. Available:
+  analytics,'' in \emph{Proceedings of ACM SIGCOMM}, 2020, pp. 359--373.
+  [Online]. Available:
   \url{https://web.cs.ucla.edu/~harryxu/papers/li-sigcomm20.pdf}
 \BIBentrySTDinterwordspacing
 
@@ -85,7 +102,7 @@ A.~Radford, J.~W. Kim, C.~Hallacy, A.~Ramesh, G.~Goh, S.~Agarwal, G.~Sastry,
 \BIBentryALTinterwordspacing
 A.~Koukounas, G.~Mastrapas, S.~Eslami, B.~Wang, M.~K. Akram, M.~G\"unther,
   I.~Mohr, S.~Sturua, N.~Wang, and H.~Xiao, ``{jina-clip-v2}: Multilingual
-  multimodal embeddings for text and images,'' arXiv:2412.08802, 2025.
+  multimodal embeddings for text and images,'' arXiv:2412.08802, 2024.
   [Online]. Available: \url{https://arxiv.org/abs/2412.08802}
 \BIBentrySTDinterwordspacing
 
@@ -146,15 +163,16 @@ I.~Charfi, J.~Miteran, J.~Dubois, M.~Atri, and R.~Tourki, ``Optimized
 \bibitem{webrtc}
 \BIBentryALTinterwordspacing
 {World Wide Web Consortium}, ``{WebRTC}: Real-time communication in browsers,''
-  W3C Recommendation, Mar. 13, 2025, 2025, accessed: Dec. 9, 2026. [Online].
-  Available: \url{https://www.w3.org/TR/2025/REC-webrtc-20250313/}
+  W3C Recommendation, Mar. 2025, accessed: Dec. 9, 2026. [Online]. Available:
+  \url{https://www.w3.org/TR/2025/REC-webrtc-20250313/}
 \BIBentrySTDinterwordspacing
 
 \bibitem{whep}
 \BIBentryALTinterwordspacing
 S.~G. Murillo, C.~Chen, and D.~Jenkins, ``{WebRTC-HTTP} egress protocol
   ({WHEP}),'' IETF Internet-Draft, draft-ietf-wish-whep-05, work in progress,
-  Oct. 2026, accessed: Dec. 9, 2026. [Online]. Available:
+  Oct. 2026, submitted to the IESG for publication; accessed: Dec. 9, 2026.
+  [Online]. Available:
   \url{https://datatracker.ietf.org/doc/html/draft-ietf-wish-whep-05}
 \BIBentrySTDinterwordspacing
 
@@ -193,11 +211,11 @@ S.~G. Murillo, C.~Chen, and D.~Jenkins, ``{WebRTC-HTTP} egress protocol
   [Online]. Available: \url{https://openai.com/index/api-prompt-caching/}
 \BIBentrySTDinterwordspacing
 
-\bibitem{dpdp}
+\bibitem{qwen25vl}
 \BIBentryALTinterwordspacing
-{Government of India}, ``The digital personal data protection act, 2023,'' Act
-  No. 22 of 2023, Gazette of India, Aug. 11, 2023, 2023. [Online]. Available:
-  \url{https://www.meity.gov.in/static/uploads/2024/02/Digital-Personal-Data-Protection-Act-2023.pdf}
+S.~Bai, K.~Chen, X.~Liu, J.~Wang, W.~Ge, S.~Song, K.~Dang, P.~Wang, S.~Wang,
+  J.~Tang \emph{et~al.}, ``{Qwen2.5-VL} technical report,'' arXiv:2502.13923,
+  2025. [Online]. Available: \url{https://arxiv.org/abs/2502.13923}
 \BIBentrySTDinterwordspacing
 
 \end{thebibliography}

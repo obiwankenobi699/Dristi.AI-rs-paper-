@@ -35,20 +35,32 @@ for name, step, threshold in [('single', 3, 30), ('multi_slot', 10, 60)]:
                           coverage_eligible_first_hour=sum((tick + 1) % 4 == 0 for tick, _ in selected)))
 assert [s['forced_only_calls_first_hour'] for s in schedules] == [110, 52]
 
-# Official historical tariff from OpenAI's 2024-10-01 announcement.
-# Token counts are explicit assumptions, including image-equivalent input tokens.
-prices = {'gpt-4o-2024-08-06': (2.50, 10.00), 'gpt-4o-mini-2024-07-18': (0.15, 0.60)}
+# Dated 2024 tariff and currently documented low-detail image-token rules.
+# This is image-only accounting. Text/output sensitivity is separate.
+prices = {'gpt-4o-2024-08-06': (85, 2.50, 10.00),
+          'gpt-4o-mini-2024-07-18': (2833, 0.15, 0.60)}
 costs = []
-for model, (pin, pout) in prices.items():
-    per_call = (1000 * pin + 100 * pout) / 1_000_000
-    for calls in [1200, 110, 360, 52]:
-        costs.append(dict(model=model, assumed_input_tokens=1000, assumed_output_tokens=100,
-                          calls=calls, usd=round(calls * per_call, 6)))
+sensitivity = []
+for model, (image_tokens, pin, pout) in prices.items():
+    for calls in [110, 1200]:
+        image_only = calls * image_tokens * pin / 1_000_000
+        costs.append(dict(model=model, image_tokens_per_call=image_tokens, calls=calls,
+                          boundary='low-detail image input only', usd=round(image_only, 8)))
+        # Explicit, unmeasured text and output token sensitivity case.
+        full = calls * ((image_tokens + 1000) * pin + 100 * pout) / 1_000_000
+        sensitivity.append(dict(model=model, calls=calls, assumed_text_input_tokens=1000,
+                                assumed_output_tokens=100, usd=round(full, 8)))
+local = [dict(calls=calls, assumed_incremental_watts=150, assumed_seconds_per_call=3,
+              assumed_usd_per_kwh=0.15, marginal_electricity_usd=round(calls * 150 * 3 * .15 / 3_600_000, 8))
+         for calls in [110, 1200]]
+assert [round(x['usd'], 4) for x in costs] == [.0234, .255, .0467, .5099]
+assert [round(x['marginal_electricity_usd'], 4) for x in local] == [.0021, .0225]
 result = dict(classification='Analytical calculations, not system benchmark measurements',
               source_revision=REVISION, interval='[0, 3600) seconds; initial forced opportunity at zero',
               assumptions=['Exact timer grid', 'Every selected capture/request succeeds',
                            'No gate-selected calls in forced-only case', 'No retries or service delay'],
-              schedules=schedules, historical_tariff_date='2024-10-01', costs=costs,
+              schedules=schedules, historical_tariff_date='2024-10-01', image_only_costs=costs,
+              text_output_sensitivity=sensitivity, proposed_local_marginal_electricity=local,
               vector_float32_payload_bytes=2000 * 1024 * 4,
               retention_hours=[dict(stored_images_per_hour=r, hours=2000/r) for r in [30, 120, 360, 1200]],
               energy_sensitivity=[dict(assumed_watts=p, kwh_per_24h=p*24/1000) for p in [10, 25, 50, 100]])

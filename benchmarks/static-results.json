@@ -31,62 +31,80 @@
     }
   ],
   "historical_tariff_date": "2024-10-01",
-  "costs": [
+  "image_only_costs": [
     {
       "model": "gpt-4o-2024-08-06",
-      "assumed_input_tokens": 1000,
-      "assumed_output_tokens": 100,
-      "calls": 1200,
-      "usd": 4.2
-    },
-    {
-      "model": "gpt-4o-2024-08-06",
-      "assumed_input_tokens": 1000,
-      "assumed_output_tokens": 100,
+      "image_tokens_per_call": 85,
       "calls": 110,
-      "usd": 0.385
+      "boundary": "low-detail image input only",
+      "usd": 0.023375
     },
     {
       "model": "gpt-4o-2024-08-06",
-      "assumed_input_tokens": 1000,
-      "assumed_output_tokens": 100,
-      "calls": 360,
-      "usd": 1.26
-    },
-    {
-      "model": "gpt-4o-2024-08-06",
-      "assumed_input_tokens": 1000,
-      "assumed_output_tokens": 100,
-      "calls": 52,
-      "usd": 0.182
-    },
-    {
-      "model": "gpt-4o-mini-2024-07-18",
-      "assumed_input_tokens": 1000,
-      "assumed_output_tokens": 100,
+      "image_tokens_per_call": 85,
       "calls": 1200,
-      "usd": 0.252
+      "boundary": "low-detail image input only",
+      "usd": 0.255
     },
     {
       "model": "gpt-4o-mini-2024-07-18",
-      "assumed_input_tokens": 1000,
-      "assumed_output_tokens": 100,
+      "image_tokens_per_call": 2833,
       "calls": 110,
-      "usd": 0.0231
+      "boundary": "low-detail image input only",
+      "usd": 0.0467445
     },
     {
       "model": "gpt-4o-mini-2024-07-18",
-      "assumed_input_tokens": 1000,
+      "image_tokens_per_call": 2833,
+      "calls": 1200,
+      "boundary": "low-detail image input only",
+      "usd": 0.50994
+    }
+  ],
+  "text_output_sensitivity": [
+    {
+      "model": "gpt-4o-2024-08-06",
+      "calls": 110,
+      "assumed_text_input_tokens": 1000,
       "assumed_output_tokens": 100,
-      "calls": 360,
-      "usd": 0.0756
+      "usd": 0.408375
+    },
+    {
+      "model": "gpt-4o-2024-08-06",
+      "calls": 1200,
+      "assumed_text_input_tokens": 1000,
+      "assumed_output_tokens": 100,
+      "usd": 4.455
     },
     {
       "model": "gpt-4o-mini-2024-07-18",
-      "assumed_input_tokens": 1000,
+      "calls": 110,
+      "assumed_text_input_tokens": 1000,
       "assumed_output_tokens": 100,
-      "calls": 52,
-      "usd": 0.01092
+      "usd": 0.0698445
+    },
+    {
+      "model": "gpt-4o-mini-2024-07-18",
+      "calls": 1200,
+      "assumed_text_input_tokens": 1000,
+      "assumed_output_tokens": 100,
+      "usd": 0.76194
+    }
+  ],
+  "proposed_local_marginal_electricity": [
+    {
+      "calls": 110,
+      "assumed_incremental_watts": 150,
+      "assumed_seconds_per_call": 3,
+      "assumed_usd_per_kwh": 0.15,
+      "marginal_electricity_usd": 0.0020625
+    },
+    {
+      "calls": 1200,
+      "assumed_incremental_watts": 150,
+      "assumed_seconds_per_call": 3,
+      "assumed_usd_per_kwh": 0.15,
+      "marginal_electricity_usd": 0.0225
     }
   ],
   "vector_float32_payload_bytes": 8192000,
