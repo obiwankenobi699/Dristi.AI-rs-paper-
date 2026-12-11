@@ -4,69 +4,50 @@ Video surveillance produces a continuing stream of images, whereas an operator n
 
 DRISHTI AI combines these functions in a browser-based surveillance interface and a Python retrieval service. The source repositories retain the name Nazar AI; the manuscript uses DRISHTI AI consistently for the system. The reviewed implementation is pinned to web/backend revision \texttt{c508ad9} and mobile revision \texttt{1d5448b}. It includes webcam and configured digital video recorder (DVR) inputs, local face and pose estimates, a heuristic frame filter, remote event interpretation, alert records, provider notifications, and text- or image-based search. The separate mobile application explores capture and notifications but includes demonstration and fallback behavior.
 
-The central research question is: \emph{how does a staged frame-selection policy change remote-analysis demand and retained evidence, and what measurements are required to establish the resulting event sensitivity, retrieval quality, cost, and energy use?} The study answers the architectural and deterministic software-behavior parts through seven executed regression contracts and explicit resource models. Field accuracy remains a separate evaluation target.
+The central research question is: \emph{how does a staged frame-selection policy change remote-analysis demand and retained evidence?} We answer it with source tracing, seven regression contracts, a bundled-video component replay, and a small remote token-usage test. Event sensitivity, retrieval quality, and end-to-end cost require different observations and remain outside these component results.
 
 The contributions of this paper are:
 \begin{itemize}
 \item A source-traceable architecture of a complete surveillance and retrieval system, separating implemented functions from configuration-dependent services and prototypes.
 \item Executed regression contracts for the frame gate, ingestion, duplicate pruning, and search cache, run against the pinned implementation.
-\item Calculated request, storage, cost, and energy models with stated assumptions, and a specified local vision--language model for a future fine-tuning comparison.
-\item A matched end-to-end evaluation protocol covering event quality, retrieval coverage, cost, and energy.
+\item Measured gate selection on bundled clips at two schedules and remote token usage on a procedural image, alongside explicitly modeled request and resource bounds.
 \end{itemize}
 
 \section{Research Objectives}
 \label{sec:objectives}
 \subsection{Research Objectives}
-The first objective is to reconstruct the complete operational path rather than describing a generic detector followed by an alert. The contribution is a source-traceable architecture that distinguishes transport, local perception, frame selection, remote interpretation, indexing, retrieval, persistence, and operator assistance. The second objective is to make resource claims reproducible. We test the actual filter on deterministic inputs and derive resource relationships from explicit schedules and assumptions. The third objective is to define a comparison protocol that preserves task equivalence: the same footage, event labels, query relevance judgments, and hardware boundary must be used when comparing alternatives.
+We reconstruct the implemented acquisition, local perception, selection, remote interpretation, indexing, retrieval, and alert paths from pinned source. We then measure how often the local gate selects decoded observations under two schedules and how many tokens the remote action reports for a controlled synthetic request. The key system question is whether saving remote calls also removes images needed for later search.
 
-Three findings motivate this treatment. First, single-stream and multi-camera modes do not share the same analysis schedule. Second, background indexing is downstream of the live acceptance decision, so it does not independently preserve all scenes rejected by the gate. Third, duplicate-image rejection occurs after the embedding computation, separating storage savings from inference savings. These are implementation findings supported by control flow, not claims about improved accuracy or reduced electricity consumption.
-
-\subsection{Scope and Reading Guide}
-The implementation is a prototype whose external services require configuration. Its contribution is the integration and analysis of existing components; no new pretrained vision model or learned event classifier is claimed. The term \emph{event} refers to a structured model decision or an independently annotated incident, depending on context. These meanings are kept separate: a model-produced event is not ground truth. Likewise, a notification attempt, provider acceptance, and an operator receiving a message are different observations.
-
-Section~\ref{sec:literature} reviews the literature. Section~\ref{sec:method} defines the methodology; Sections~\ref{sec:live}--\ref{sec:operations} trace the pipelines. Sections~\ref{sec:results} and~\ref{sec:protocol} present regression results, resource analysis, and the system evaluation protocol.
+\subsection{Scope}
+The study measures component behavior, not event accuracy or operator benefit. A generated event is a model decision rather than ground truth; a notification request is not receipt. The separate mobile application remains a prototype. Section~\ref{sec:literature} reviews prior methods, Section~\ref{sec:method} defines the audit boundary, Sections~\ref{sec:live}--\ref{sec:operations} trace the pipelines, and Section~\ref{sec:results} reports executed results and analytical bounds.
 
 \section{Literature Review}
 \label{sec:literature}
-\subsection{Cascaded Video Processing}
-NoScope constructs video-specific cascades using difference detectors and specialized models before a reference neural network. Its evaluation concerns binary object-presence queries over fixed-angle video and reports large throughput improvements while approximating the reference classifier \cite{noscope}. DRISHTI AI shares the general idea of rejecting some observations before an expensive stage, but its gate is a fixed heuristic using motion and pose hints. It does not implement NoScope's model search or train a camera-specific classifier. This distinction prevents a published cascade speedup from being reassigned to an unmeasured implementation.
+\subsection{Cascades and Retrieval}
+NoScope learns fixed-camera cascades for binary object queries~\cite{noscope}; BlazeIt accelerates aggregate and limit queries~\cite{blazeit}. Focus indexes approximate object predictions for later verification~\cite{focus}, while Reducto adapts camera-side frame filtering to query accuracy targets~\cite{reducto}. These systems demonstrate that selection must be judged against a specified quality target. DRISHTI AI instead feeds a fixed motion/pose heuristic into free-text event interpretation and a shared image index; its event and retrieval objectives must both be tested.
 
-BlazeIt optimizes aggregation and cardinality-limited queries using specialized models and query-specific estimation~\cite{blazeit}. Focus divides computation between an approximate ingest-time object index and expensive query-time verification~\cite{focus}. Reducto adapts inexpensive on-camera differencing to accuracy targets~\cite{reducto}. These systems establish that filtering must be evaluated against a defined query and quality constraint. Their object-query objectives do not directly test free-text event interpretation, independently delivered alerts, or the coverage lost when surveillance and retrieval share one gate.
+BlazeFace and MoveNet provide face and body hints~\cite{blazeface,movenet}. CLIP aligns image and text representations~\cite{clip}; Jina CLIP v2 supplies the audited image/query encoder~\cite{jinaclip}, whereas CLIP4Clip studies clip-level video--text retrieval~\cite{clip4clip}. The image index's cosine score cannot recover a scene excluded before embedding. Structural similarity (SSIM) supports duplicate comparison~\cite{ssim}, and Qdrant provides the vector/payload search layer~\cite{qdrant}; neither establishes end-to-end incident retrieval.
 
-\subsection{Local Perception and Shared Representations}
-BlazeFace is a lightweight face detector designed for mobile graphics processors \cite{blazeface}. MoveNet estimates 17 body keypoints and provides Lightning and Thunder variants for different speed--accuracy tradeoffs \cite{movenet}. Here, face presence and pose coordinates are inputs to a heuristic and to the remote prompt. They do not establish identity, intent, injury, or a medical diagnosis. Their published component results also do not include this application's browser rendering, decoding, networking, or notification work.
+\subsection{Video--Language Analysis}
+LAVAD combines frame descriptions, language-model anomaly scoring, and video--text refinement to use temporal context~\cite{lavad}. Video-ChatGPT adapts visual encoding for video dialogue~\cite{videochatgpt}. DRISHTI AI's remote action instead classifies selected still frames. These tasks differ in temporal evidence, output schema, and alert timing, so published video-model results are comparison context rather than system scores.
 
-The CLIP model learns aligned image and text representations through Contrastive Language--Image Pretraining, enabling transfer across visual tasks \cite{clip}. Jina CLIP v2 extends multimodal representation learning to multilingual and text-only retrieval settings \cite{jinaclip}. The implementation uses Jina CLIP v2 to embed selected images and search queries into the same vector space. CLIP4Clip studies transfer of CLIP representations to video--text retrieval~\cite{clip4clip}; temporal aggregation distinguishes its clip-level task from this system\textquotesingle s single-frame index. Neither representation learning nor a cosine score establishes that the selected frame population contains every relevant event.
+\subsection{Datasets and Transport}
+UCF-Crime documents 1900 untrimmed surveillance videos, 128 hours, and 13 anomaly categories~\cite{sultani}; UR Fall and Le2i address fall and daily-activity cases~\cite{urfall,le2i}. None supplies labels for the bundled clips used here. WebRTC defines browser real-time communication~\cite{webrtc}, WHEP specifies an HTTP egress handshake~\cite{whep}, and MediaMTX documents its WebRTC transport~\cite{mediamtx}. These specifications do not verify DVR availability in this implementation.
 
-\subsection{Image Similarity and Vector Retrieval}
-The structural similarity index (SSIM) compares image structure rather than simply counting pixel differences \cite{ssim}. DRISHTI AI applies SSIM to normalized grayscale images to avoid storing consecutive near-duplicates from a camera. Its live gate uses a different pixel-change calculation. These functions have different targets: the former controls index redundancy; the latter controls whether remote interpretation is attempted.
+Table~\ref{tab:literature} isolates the remaining system question. \emph{Research gap:} prior work evaluates cascades, video reasoning, or retrieval under its own task and data; the joint effect of this implementation's sampling gate on interpreted events, searchable evidence, and resource demand requires a source-traceable measurement.
 
-Qdrant provides vector search with payload filtering \cite{qdrant}. The audited configuration uses a local collection, cosine similarity, and camera/danger metadata. This is a component choice, not a comparison demonstrating superior retrieval performance over another database. The useful experimental questions are whether the retained images cover the events of interest, whether query expansion changes relevance, and whether optional visual filtering improves precision without excessive recall loss.
-
-\subsection{Benchmarks and Measurement Boundaries}
-UCF-Crime introduces 1900 untrimmed surveillance videos totaling 128 hours and covering 13 anomaly categories \cite{sultani}. It supplies an example of a documented benchmark rather than a substitute for running this system. Its anomaly labels and frame-level evaluation do not automatically match DRISHTI AI's event classes, notification semantics, or text queries. A future evaluation must declare an explicit class mapping and handle unsupported categories, instead of presenting a published area-under-curve result beside a local filter acceptance percentage.
-
-MLCommons distinguishes measured whole-system power from component ratings: its inference power results use system-level measurements at the wall \cite{mlpower}. This principle guides the proposed energy experiment. A processor's thermal design power, a browser frame rate, or a count of remote requests cannot alone establish energy efficiency. The present work therefore separates analytic request reduction, illustrative monetary cost, and measured electrical energy. Section~\ref{sec:published} gives source locators for the published numerical context.
-
-\subsection{Fall Datasets}
-Fall evaluation requires negatives that resemble the gate\textquotesingle s low-body cue. The UR Fall dataset supplies fall and daily-activity sequences~\cite{urfall}; the Le2i work evaluates spatio-temporal descriptors for indoor fall detection~\cite{le2i}. These are candidates for a declared fall-specific test, not evidence of medical-event or violence recognition. Dataset edition, annotations, permissions, and mappings to the present classes must be fixed before use.
-
-\subsection{Transport Standards}
-WebRTC defines the browser communication interface~\cite{webrtc}, while WHEP specifies an HTTP egress handshake as an Internet-Draft (draft-ietf-wish-whep-05, submitted to the IESG for publication)~\cite{whep}. MediaMTX documents its WebRTC transport requirements~\cite{mediamtx}. These sources establish protocol boundaries; they do not certify the application\textquotesingle s recorder interoperability or sustained capacity.
-
-Table~\ref{tab:literature} summarizes the task mismatch that motivates the implementation audit.
 \begin{table}[!t]
-\caption{Literature Tasks And Remaining System Questions}
+\caption{Literature Tasks and Remaining System Questions}
 \label{tab:literature}\centering\footnotesize
 \begin{tabular}{L{1.5cm}L{2cm}L{3.6cm}}
 \toprule Work & Task & Not Established for This System\\\midrule
-NoScope & Binary object queries & Free-text incidents and notification delivery\\
-BlazeIt & Aggregation/limit queries & Online incident sensitivity\\
+NoScope & Binary object queries & Free-text incidents and delivery\\
+BlazeIt & Aggregate/limit queries & Online event sensitivity\\
 Focus & Object-frame retrieval & Open-vocabulary event coverage\\
 Reducto & Adaptive frame filtering & Joint surveillance/retrieval objective\\
-CLIP4Clip & Video--text retrieval & Quality of this selected-frame index\\
-UR Fall; Le2i & Fall/daily activities & Multi-class incidents and API resources\\\bottomrule
+LAVAD & Video anomaly scoring & Coverage of the sampled-frame gate\\
+Video-ChatGPT & Video dialogue & Structured alerts and evidence\\
+CLIP4Clip & Video--text retrieval & Quality of this image index\\
+UR Fall; Le2i & Falls and daily activity & Multi-class incidents and API resources\\\bottomrule
 \end{tabular}
 \end{table}
-
-\noindent\textit{Research gap:} prior work supplies strong component and task-specific methods, but leaves the integration question examined here: how do browser scheduling, heuristic selection, duplicate rejection, versioned search caching, and independent alert writes jointly determine retained evidence and resource demand? This paper contributes a traceable implementation account and executed regression contracts; a matched footage study is required to answer the remaining quality--resource tradeoff.

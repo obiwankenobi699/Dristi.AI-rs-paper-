@@ -129,6 +129,24 @@ Z.~Wang, A.~C. Bovik, H.~R. Sheikh, and E.~P. Simoncelli, ``Image quality
   Available: \url{https://qdrant.tech/documentation/overview/}
 \BIBentrySTDinterwordspacing
 
+\bibitem{lavad}
+\BIBentryALTinterwordspacing
+L.~Zanella, W.~Menapace, M.~Mancini, Y.~Wang, and E.~Ricci, ``Harnessing large
+  language models for training-free video anomaly detection,'' in \emph{Proc.
+  IEEE/CVF Conf. Computer Vision and Pattern Recognition (CVPR)}, 2024.
+  [Online]. Available:
+  \url{https://openaccess.thecvf.com/content/CVPR2024/papers/Zanella_Harnessing_Large_Language_Models_for_Training-free_Video_Anomaly_Detection_CVPR_2024_paper.pdf}
+\BIBentrySTDinterwordspacing
+
+\bibitem{videochatgpt}
+\BIBentryALTinterwordspacing
+M.~Maaz, H.~Rasheed, S.~Khan, and F.~Khan, ``Video-chatgpt: Towards detailed
+  video understanding via large vision and language models,'' in \emph{Proc.
+  62nd Annu. Meeting Assoc. Computational Linguistics (ACL)}, 2024, pp.
+  12\,585--12\,602. [Online]. Available:
+  \url{https://aclanthology.org/2024.acl-long.679/}
+\BIBentrySTDinterwordspacing
+
 \bibitem{sultani}
 \BIBentryALTinterwordspacing
 W.~Sultani, C.~Chen, and M.~Shah, ``Real-world anomaly detection in
@@ -136,13 +154,6 @@ W.~Sultani, C.~Chen, and M.~Shah, ``Real-world anomaly detection in
   Computer Vision and Pattern Recognition}, 2018, pp. 6479--6488. [Online].
   Available:
   \url{https://openaccess.thecvf.com/content_cvpr_2018/papers/Sultani_Real-World_Anomaly_Detection_CVPR_2018_paper.pdf}
-\BIBentrySTDinterwordspacing
-
-\bibitem{mlpower}
-\BIBentryALTinterwordspacing
-{MLCommons}, ``{MLPerf} inference: Datacenter---power measurement,'' accessed:
-  Dec. 9, 2026. [Online]. Available:
-  \url{https://mlcommons.org/benchmarks/inference-datacenter/}
 \BIBentrySTDinterwordspacing
 
 \bibitem{urfall}
@@ -180,22 +191,6 @@ S.~G. Murillo, C.~Chen, and D.~Jenkins, ``{WebRTC-HTTP} egress protocol
 \BIBentryALTinterwordspacing
 {MediaMTX}, ``{WebRTC}-specific features,'' accessed: Dec. 9, 2026. [Online].
   Available: \url{https://mediamtx.org/docs/features/webrtc-specific-features}
-\BIBentrySTDinterwordspacing
-
-\bibitem{drishtiweb}
-\BIBentryALTinterwordspacing
-{DRISHTI AI development team}, ``{DRISHTI AI} web and backend source code
-  (repository: {Nazar AI}),'' Private GitHub repository, commit
-  c508ad9dc9d49997286293a27ac3cb1b7ea41cb4, 2026. [Online]. Available:
-  \url{https://github.com/obiwankenobi699/Nazar-AI}
-\BIBentrySTDinterwordspacing
-
-\bibitem{drishtimobile}
-\BIBentryALTinterwordspacing
-------, ``{DRISHTI AI} mobile application source code (repository: {Nazar
-  AI}),'' Private GitHub repository, commit
-  1d5448becfb8fb5b0cac568fbde2c8021732661e, 2026. [Online]. Available:
-  \url{https://github.com/obiwankenobi699/nazarai-mobile}
 \BIBentrySTDinterwordspacing
 
 \bibitem{visiontokens}

@@ -1,0 +1,95 @@
+{
+  "source_revision": "c508ad9dc9d49997286293a27ac3cb1b7ea41cb4",
+  "stimulus": "procedural 128x128 RGB PNG; no footage",
+  "method": "pinned detectEvents action; low-detail image; two requests per model; response usage only, not provider billing",
+  "results": [
+    {
+      "model": "gpt-4o",
+      "replicate": 1,
+      "latency_ms": 3171,
+      "ok": true,
+      "usage": {
+        "prompt_tokens": 411,
+        "completion_tokens": 40,
+        "total_tokens": 451,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "event_count": 1
+    },
+    {
+      "model": "gpt-4o",
+      "replicate": 2,
+      "latency_ms": 1755,
+      "ok": true,
+      "usage": {
+        "prompt_tokens": 411,
+        "completion_tokens": 40,
+        "total_tokens": 451,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "event_count": 1
+    },
+    {
+      "model": "gpt-4o-mini",
+      "replicate": 1,
+      "latency_ms": 1339,
+      "ok": true,
+      "usage": {
+        "prompt_tokens": 3159,
+        "completion_tokens": 41,
+        "total_tokens": 3200,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "event_count": 1
+    },
+    {
+      "model": "gpt-4o-mini",
+      "replicate": 2,
+      "latency_ms": 1399,
+      "ok": true,
+      "usage": {
+        "prompt_tokens": 3159,
+        "completion_tokens": 41,
+        "total_tokens": 3200,
+        "prompt_tokens_details": {
+          "cached_tokens": 3072,
+          "audio_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "audio_tokens": 0,
+          "accepted_prediction_tokens": 0,
+          "rejected_prediction_tokens": 0
+        }
+      },
+      "event_count": 1
+    }
+  ]
+}

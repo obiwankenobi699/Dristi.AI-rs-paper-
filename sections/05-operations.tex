@@ -1,40 +1,25 @@
 \section{Persistence and Supporting Workflows}
 \label{sec:operations}
-\subsection{Alert Records and Notification Fan-Out}
-The live pipeline distinguishes an ordinary session decision from a notable event and a dangerous event. The single-stream interface retains decisions in the active timeline, writes notable events to SQLite, and attempts external notifications for dangerous events. The three configured channels are email, Telegram, and WhatsApp. They are independent requests rather than an atomic broadcast transaction. One channel can fail while another accepts the message \cite{drishtiweb}.
-
-The single-stream caller checks persistence responses and reports selected write and notification failures. Multi-camera code contains fire-and-forget calls that catch failures without equivalent operator feedback. Error observability therefore differs across the two paths: single-stream failures surface to the operator, while multi-camera failures are caught without equivalent feedback, and delivery reliability in both paths requires explicit end-to-end testing.
-
-Figure~\ref{fig:alerts} separates decision creation, storage, provider requests, and receipt. An HTTP success can indicate acceptance by a provider-facing route without proving that a recipient received, noticed, or acted on the message. Those outcomes require separate instrumentation and study. No such recipient study is part of the deterministic filter experiment.
+\subsection{Alert Storage and Delivery}
+The single-stream caller writes notable decisions to SQLite and attempts email, Telegram, and WhatsApp requests for dangerous events. These channels are independent; success in one cannot establish receipt through another. Figure~\ref{fig:alerts} separates persistence and provider requests. Multi-camera calls catch failures without the same operator feedback as the single-stream path. Duplicate-description suppression compares generated text before downstream handling; it does not provide retry idempotency.
 
 \input{figures/alerts}
 
-Duplicate-description suppression occurs before the retained event's downstream handling. The rule compares generated text. Provider delivery idempotency would require a stable event or message identifier across retries. A repeated incident can have similar language, and a retried notification can have identical language without representing a second incident. The proposed evaluation records both cases separately.
+SQLite uses write-ahead logging and stores clips, alerts, chat sessions, and messages. Connection initialization can prune alerts and unpinned sessions older than \SI{30}{\day}, subject to a stored last-pruned time. This mechanism does not govern the count-limited image index or guarantee that a clip's media remains available. The different lifetimes can leave an alert without a searchable image.
 
-\subsection{SQLite and Image-Store Lifetimes}
-SQLite is initialized with write-ahead logging and foreign-key support. Its schema contains clips, alerts, chat sessions, and chat messages. Alert fields include camera, description, event type, danger flag, and timestamps, with additional fields introduced through migrations. Conversation messages reference sessions, allowing related messages to be removed when a session is deleted. These are implemented record structures, not a verified backup or disaster-recovery policy.
+\subsection{Auxiliary Paths and Access Boundary}
+Table~\ref{tab:auxiliary} summarizes supporting workflows that have different evidence and failure boundaries from live frame selection.
 
-The database initialization path can prune old alerts and unpinned chat sessions using a \SI{30}{\day} cutoff and a stored last-pruned timestamp. The helper is called while initializing the singleton database connection; it is not evidence of a separate continuously scheduled daily maintenance service. Clip records and image vectors follow other lifetimes. Retention is therefore store-specific: the \SI{30}{\day} cutoff applies to alerts and unpinned chat sessions, while clips and image vectors follow the separate lifetimes described below.
+\begin{table}[!t]
+\caption{Supporting Workflows in the Audited Revision}
+\label{tab:auxiliary}\centering\footnotesize
+\begin{tabular}{L{1.6cm}L{5.5cm}}
+\toprule Path & Implemented behavior and boundary\\\midrule
+Chat and summary & Format supplied events or key moments for remote text models; do not rescan video.\\
+Upload page & Seek local file every \SI{3}{\second} and analyze captured images; object URL is not durable media upload.\\
+Mobile app & Prototype camera, placeholder authentication, demo notifications, and mock event fallback.\\
+Health route & Probe services and configuration with a heuristic score; not measured uptime.\\\bottomrule
+\end{tabular}
+\end{table}
 
-Figure~\ref{fig:stores} distinguishes these record lifetimes.
-\input{figures/stores}
-
-A count-limited image index and age-limited relational records may diverge. An alert may remain after its searchable image has been pruned, or a clip record may refer to media whose availability must be checked separately. A practical retention policy would define a minimum evidence package per incident and test deletion across all stores. The current source does not establish that policy. The paper records the implemented mechanisms and their limits instead of treating them as archival guarantees.
-
-\subsection{Chat, Summaries, and Operator Views}
-The chat endpoint receives messages and a supplied list of recent events, formats that list as context, and calls \texttt{gpt-4o-mini}. The summary endpoint receives key moments, formats video names, timestamps, descriptions, and danger flags, and calls \texttt{gpt-4o}. Neither route independently scans the original video in the audited path. Their output is derived from the supplied textual account and may inherit errors or omissions from earlier stages.
-
-The interface includes a live view, multi-camera wall, search, library, statistics, and health pages. These views expose different slices of the same workflow. For example, a count of stored dangerous alerts is a count of system decisions, not an estimate of true incident prevalence. A summary describing patterns in those records must preserve that distinction. Operator-facing explanations should retain links to the underlying timestamp and image when available.
-
-\subsection{Uploaded-Video Analysis}
-The upload page creates a browser object URL for a selected local video, waits for video availability, seeks through it at \SI{3}{\second} intervals, captures JPEG images, and invokes an upload-specific analysis action. It collects key moments and can create a clip record. This is distinct from the live frame filter and from the semantic-index ingestion endpoint. Sampling a selected file does not imply that the complete file has been durably uploaded to a backend archive.
-
-The source also contains separate analyze and upload API endpoints with mock or placeholder behavior. These endpoints serve a different purpose from the page's action-based path. In testing, the exact route invoked by the interface should be logged, and saved media should be reopened in a fresh session to verify persistence. A successful preview based on a local object URL alone is not that verification.
-
-\subsection{Mobile Prototype Boundary}
-The separate Expo/React Native application includes a live camera view, an analysis helper, and local notification functionality. Its authentication screen uses placeholder credential handling, and its notification interface can populate demonstration entries. The model helper returns mock events when the image or API configuration is unavailable and can also fall back after a provider error. These observations justify classifying the mobile application as a prototype rather than a verified extension of the web alert-delivery system \cite{drishtimobile}.
-
-\subsection{Authentication and Operational Health}
-The web code includes Supabase session helpers. However, the audited middleware invokes its authentication check for the root and protected-route prefix, while other paths can proceed without that check. Inspected API handlers do not establish a uniform authorization boundary. Consequently, authentication integration cannot be presented as complete access control for every camera, image, and database endpoint. These gaps remain in the audited revision; no later fix or penetration-test result has been verified.
-
-The health endpoint probes Python, index statistics, device information, and streaming status, checks SQLite, and inspects whether expected configuration names are present. Its aggregate health score is computed from hand-selected deductions. Such a score is an operational indicator, not measured availability, calibrated reliability, or event-detection accuracy. Credential presence also does not prove that a provider will accept a request.
+The audited Supabase middleware checks the root and selected protected prefixes, while inspected API handlers do not establish uniform authorization for every camera and image route. Deployment requires a consistent route-level policy and an access test. This gap remains in the pinned revision.

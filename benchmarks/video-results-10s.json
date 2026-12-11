@@ -1,0 +1,1200 @@
+{
+  "source_revision": "c508ad9dc9d49997286293a27ac3cb1b7ea41cb4",
+  "mode": "synchronized sampled-frame component replay, 10 s per clip, 640x360 canvas, no remote model",
+  "browser": "159.0.8154.6",
+  "model_config": "BlazeFace maxFaces=1 scoreThreshold=0.5; MoveNet SINGLEPOSE_LIGHTNING smoothing=true minPoseScore=0.3",
+  "clips": [
+    {
+      "name": "Fighting0.mp4",
+      "duration_s": 64.02322,
+      "sha256": "5307f805bf9b574a5f6476d8bb2bbcd9d9d09de8812c2b4f34072d6167c420c5",
+      "opportunities": 7,
+      "gate_accepted": 1,
+      "forced": 1,
+      "selected": 2,
+      "face_positive": 2,
+      "pose_positive": 0,
+      "reasons": {
+        "no_motion": 1,
+        "send": 1,
+        "low_score": 5
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 4840.4,
+          "filterMs": 0.6
+        },
+        {
+          "t": 10,
+          "face": false,
+          "pose": false,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 24,
+          "modelMs": 129.5,
+          "filterMs": 3.5
+        },
+        {
+          "t": 20,
+          "face": true,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 13,
+          "modelMs": 248,
+          "filterMs": 0.6
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 12,
+          "modelMs": 120.8,
+          "filterMs": 0.7
+        },
+        {
+          "t": 40,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 12,
+          "modelMs": 118.8,
+          "filterMs": 0.7
+        },
+        {
+          "t": 50,
+          "face": true,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 18,
+          "modelMs": 132.2,
+          "filterMs": 0.8
+        },
+        {
+          "t": 60,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 16,
+          "modelMs": 119,
+          "filterMs": 0.7
+        }
+      ]
+    },
+    {
+      "name": "Fighting1.mp4",
+      "duration_s": 96.02322,
+      "sha256": "6656b556de5459245d4aa56f3a1d3997906df5d34b6be5f54c8f12750a99e8c7",
+      "opportunities": 10,
+      "gate_accepted": 3,
+      "forced": 2,
+      "selected": 4,
+      "face_positive": 1,
+      "pose_positive": 1,
+      "reasons": {
+        "no_motion": 7,
+        "send": 3
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 115.8,
+          "filterMs": 0.9
+        },
+        {
+          "t": 10,
+          "face": true,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 129.3,
+          "filterMs": 0.5
+        },
+        {
+          "t": 20,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 117.6,
+          "filterMs": 0.5
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 118.1,
+          "filterMs": 0.5
+        },
+        {
+          "t": 40,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 116.3,
+          "filterMs": 0.5
+        },
+        {
+          "t": 50,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 119.8,
+          "filterMs": 0.4
+        },
+        {
+          "t": 60,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 117.4,
+          "filterMs": 0.5
+        },
+        {
+          "t": 70,
+          "face": false,
+          "pose": false,
+          "gate": true,
+          "forced": true,
+          "selected": true,
+          "reason": "send",
+          "score": 30,
+          "modelMs": 120.6,
+          "filterMs": 0.8
+        },
+        {
+          "t": 80,
+          "face": false,
+          "pose": false,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 25,
+          "modelMs": 124.6,
+          "filterMs": 1
+        },
+        {
+          "t": 90,
+          "face": false,
+          "pose": false,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 30,
+          "modelMs": 121.4,
+          "filterMs": 1.4
+        }
+      ]
+    },
+    {
+      "name": "Fighting2.mp4",
+      "duration_s": 64,
+      "sha256": "7cd31a712aa954c450cc3f6851483d4fc131d5a02b674a1a96c361f981aa81d1",
+      "opportunities": 7,
+      "gate_accepted": 0,
+      "forced": 1,
+      "selected": 1,
+      "face_positive": 3,
+      "pose_positive": 0,
+      "reasons": {
+        "no_motion": 7
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 126.3,
+          "filterMs": 0.7
+        },
+        {
+          "t": 10,
+          "face": true,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 136.1,
+          "filterMs": 0.5
+        },
+        {
+          "t": 20,
+          "face": true,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 133.6,
+          "filterMs": 0.4
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 120.4,
+          "filterMs": 0.5
+        },
+        {
+          "t": 40,
+          "face": true,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 137.8,
+          "filterMs": 0.5
+        },
+        {
+          "t": 50,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 124.1,
+          "filterMs": 0.5
+        },
+        {
+          "t": 60,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 121.1,
+          "filterMs": 0.4
+        }
+      ]
+    },
+    {
+      "name": "Fighting3.mp4",
+      "duration_s": 32,
+      "sha256": "cc165e7e095154c2cd67055457fd3bdde9324dbe5064bdf95f04034645434c12",
+      "opportunities": 4,
+      "gate_accepted": 0,
+      "forced": 1,
+      "selected": 1,
+      "face_positive": 1,
+      "pose_positive": 1,
+      "reasons": {
+        "no_motion": 4
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 117.2,
+          "filterMs": 0.8
+        },
+        {
+          "t": 10,
+          "face": true,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 129.7,
+          "filterMs": 0.4
+        },
+        {
+          "t": 20,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 120.3,
+          "filterMs": 0.5
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 121.8,
+          "filterMs": 0.4
+        }
+      ]
+    },
+    {
+      "name": "Robbery1.mp4",
+      "duration_s": 64.02322,
+      "sha256": "e574d890dc0d20bd24244f91959bc63db5c95100dd1f540b654eef3da211611b",
+      "opportunities": 7,
+      "gate_accepted": 2,
+      "forced": 1,
+      "selected": 3,
+      "face_positive": 0,
+      "pose_positive": 0,
+      "reasons": {
+        "no_motion": 4,
+        "send": 2,
+        "low_score": 1
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 116.9,
+          "filterMs": 1.1
+        },
+        {
+          "t": 10,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 117.7,
+          "filterMs": 0.5
+        },
+        {
+          "t": 20,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 121.4,
+          "filterMs": 0.8
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 117.8,
+          "filterMs": 0.6
+        },
+        {
+          "t": 40,
+          "face": false,
+          "pose": false,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 30,
+          "modelMs": 117.1,
+          "filterMs": 0.8
+        },
+        {
+          "t": 50,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 21,
+          "modelMs": 119,
+          "filterMs": 1.1
+        },
+        {
+          "t": 60,
+          "face": false,
+          "pose": false,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 30,
+          "modelMs": 118,
+          "filterMs": 0.7
+        }
+      ]
+    },
+    {
+      "name": "Robbery2.mp4",
+      "duration_s": 32.02322,
+      "sha256": "eed94000404d2b7e3d11e959d9bc394e63fc33e0c738d329f88098c1535f4d34",
+      "opportunities": 4,
+      "gate_accepted": 0,
+      "forced": 1,
+      "selected": 1,
+      "face_positive": 0,
+      "pose_positive": 1,
+      "reasons": {
+        "no_motion": 4
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 118.9,
+          "filterMs": 0.7
+        },
+        {
+          "t": 10,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 123.5,
+          "filterMs": 0.5
+        },
+        {
+          "t": 20,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 118.8,
+          "filterMs": 0.5
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 120.4,
+          "filterMs": 0.5
+        }
+      ]
+    },
+    {
+      "name": "Robbery3.mp4",
+      "duration_s": 32.02322,
+      "sha256": "3d827aa174841bc031a332cedbb6eb90e35876c3973969fda7ef2dca37d29bf2",
+      "opportunities": 4,
+      "gate_accepted": 0,
+      "forced": 1,
+      "selected": 1,
+      "face_positive": 0,
+      "pose_positive": 0,
+      "reasons": {
+        "no_motion": 4
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 116.3,
+          "filterMs": 0.8
+        },
+        {
+          "t": 10,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 116.6,
+          "filterMs": 0.5
+        },
+        {
+          "t": 20,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 120.3,
+          "filterMs": 0.5
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 119.1,
+          "filterMs": 0.8
+        }
+      ]
+    },
+    {
+      "name": "Shoplifting0.mp4",
+      "duration_s": 32.02322,
+      "sha256": "28ef433934d9dce516606d824cd8bf575348f2cc7fa972445be84368966e12f6",
+      "opportunities": 4,
+      "gate_accepted": 0,
+      "forced": 1,
+      "selected": 1,
+      "face_positive": 2,
+      "pose_positive": 3,
+      "reasons": {
+        "no_motion": 4
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 119.6,
+          "filterMs": 0.6
+        },
+        {
+          "t": 10,
+          "face": true,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 127.8,
+          "filterMs": 0.5
+        },
+        {
+          "t": 20,
+          "face": true,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 131,
+          "filterMs": 0.5
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 265.7,
+          "filterMs": 0.6
+        }
+      ]
+    },
+    {
+      "name": "Shoplifting1.mp4",
+      "duration_s": 32.02322,
+      "sha256": "e992887a0d3a4f5dd1a4738808ce03c563f5fde1b04ed7eee2a0d6aded866f81",
+      "opportunities": 4,
+      "gate_accepted": 0,
+      "forced": 1,
+      "selected": 1,
+      "face_positive": 2,
+      "pose_positive": 1,
+      "reasons": {
+        "no_motion": 4
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 153.3,
+          "filterMs": 0.7
+        },
+        {
+          "t": 10,
+          "face": true,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 145.5,
+          "filterMs": 0.5
+        },
+        {
+          "t": 20,
+          "face": true,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 136.2,
+          "filterMs": 0.5
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 129,
+          "filterMs": 0.5
+        }
+      ]
+    },
+    {
+      "name": "Shoplifting2.mp4",
+      "duration_s": 160.02322,
+      "sha256": "997c4a556a0258490e5109efabe240a0983c0b228071d21c331dfa2cbaa30813",
+      "opportunities": 16,
+      "gate_accepted": 7,
+      "forced": 3,
+      "selected": 8,
+      "face_positive": 6,
+      "pose_positive": 11,
+      "reasons": {
+        "no_motion": 4,
+        "send": 7,
+        "low_score": 5
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 130,
+          "filterMs": 0.9
+        },
+        {
+          "t": 10,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 125.5,
+          "filterMs": 0.5
+        },
+        {
+          "t": 20,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 129.7,
+          "filterMs": 0.6
+        },
+        {
+          "t": 30,
+          "face": true,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 141.9,
+          "filterMs": 0.5
+        },
+        {
+          "t": 40,
+          "face": false,
+          "pose": true,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 48,
+          "modelMs": 125.3,
+          "filterMs": 0.8
+        },
+        {
+          "t": 50,
+          "face": true,
+          "pose": true,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 30,
+          "modelMs": 136.2,
+          "filterMs": 0.8
+        },
+        {
+          "t": 60,
+          "face": true,
+          "pose": true,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 30,
+          "modelMs": 138.9,
+          "filterMs": 0.8
+        },
+        {
+          "t": 70,
+          "face": true,
+          "pose": true,
+          "gate": true,
+          "forced": true,
+          "selected": true,
+          "reason": "send",
+          "score": 22,
+          "modelMs": 135.4,
+          "filterMs": 0.8
+        },
+        {
+          "t": 80,
+          "face": true,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 21,
+          "modelMs": 138.1,
+          "filterMs": 0.7
+        },
+        {
+          "t": 90,
+          "face": false,
+          "pose": true,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 37,
+          "modelMs": 128.4,
+          "filterMs": 0.7
+        },
+        {
+          "t": 100,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 18,
+          "modelMs": 126.3,
+          "filterMs": 0.8
+        },
+        {
+          "t": 110,
+          "face": true,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 19,
+          "modelMs": 134.3,
+          "filterMs": 0.7
+        },
+        {
+          "t": 120,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 18,
+          "modelMs": 129,
+          "filterMs": 0.7
+        },
+        {
+          "t": 130,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "low_score",
+          "score": 16,
+          "modelMs": 130.2,
+          "filterMs": 0.7
+        },
+        {
+          "t": 140,
+          "face": false,
+          "pose": true,
+          "gate": true,
+          "forced": true,
+          "selected": true,
+          "reason": "send",
+          "score": 36,
+          "modelMs": 133.2,
+          "filterMs": 0.7
+        },
+        {
+          "t": 150,
+          "face": false,
+          "pose": true,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 55,
+          "modelMs": 129.8,
+          "filterMs": 0.9
+        }
+      ]
+    },
+    {
+      "name": "Stealing1.mp4",
+      "duration_s": 32,
+      "sha256": "583ed7161340d1e8f6f602922816de29a7bd5552aeea8773f8ac972a97596b74",
+      "opportunities": 4,
+      "gate_accepted": 0,
+      "forced": 1,
+      "selected": 1,
+      "face_positive": 0,
+      "pose_positive": 3,
+      "reasons": {
+        "no_motion": 4
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 131.5,
+          "filterMs": 0.9
+        },
+        {
+          "t": 10,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 129.5,
+          "filterMs": 0.6
+        },
+        {
+          "t": 20,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 125.9,
+          "filterMs": 0.6
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 129.5,
+          "filterMs": 0.5
+        }
+      ]
+    },
+    {
+      "name": "Vandalism3.mp4",
+      "duration_s": 64.02322,
+      "sha256": "f081290960f77bb8a92cf26c980369c5f633b82d2e811609f1a9f99a4df0f9bc",
+      "opportunities": 7,
+      "gate_accepted": 3,
+      "forced": 1,
+      "selected": 4,
+      "face_positive": 4,
+      "pose_positive": 5,
+      "reasons": {
+        "no_motion": 4,
+        "send": 3
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 127.6,
+          "filterMs": 1
+        },
+        {
+          "t": 10,
+          "face": true,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 136.4,
+          "filterMs": 0.5
+        },
+        {
+          "t": 20,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 126.9,
+          "filterMs": 0.6
+        },
+        {
+          "t": 30,
+          "face": false,
+          "pose": true,
+          "gate": false,
+          "forced": false,
+          "selected": false,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 126.4,
+          "filterMs": 0.5
+        },
+        {
+          "t": 40,
+          "face": true,
+          "pose": true,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 30,
+          "modelMs": 136.6,
+          "filterMs": 0.8
+        },
+        {
+          "t": 50,
+          "face": true,
+          "pose": false,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 30,
+          "modelMs": 134.9,
+          "filterMs": 0.7
+        },
+        {
+          "t": 60,
+          "face": true,
+          "pose": true,
+          "gate": true,
+          "forced": false,
+          "selected": true,
+          "reason": "send",
+          "score": 30,
+          "modelMs": 136.2,
+          "filterMs": 0.7
+        }
+      ]
+    },
+    {
+      "name": "fire.mp4",
+      "duration_s": 8,
+      "sha256": "9cc54560a83cb9aa9de49ffd876ae204dad07b8c0c5e8799a271f21610803161",
+      "opportunities": 1,
+      "gate_accepted": 0,
+      "forced": 1,
+      "selected": 1,
+      "face_positive": 0,
+      "pose_positive": 0,
+      "reasons": {
+        "no_motion": 1
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 239.5,
+          "filterMs": 0.7
+        }
+      ]
+    },
+    {
+      "name": "theft.mp4",
+      "duration_s": 8,
+      "sha256": "5dc1d731b92329c9cb8a4b5698d2cdc9feae0c99d2fff96536250145065adcd7",
+      "opportunities": 1,
+      "gate_accepted": 0,
+      "forced": 1,
+      "selected": 1,
+      "face_positive": 0,
+      "pose_positive": 0,
+      "reasons": {
+        "no_motion": 1
+      },
+      "rows": [
+        {
+          "t": 0,
+          "face": false,
+          "pose": false,
+          "gate": false,
+          "forced": true,
+          "selected": true,
+          "reason": "no_motion",
+          "score": 0,
+          "modelMs": 231.5,
+          "filterMs": 0.9
+        }
+      ]
+    }
+  ]
+}
