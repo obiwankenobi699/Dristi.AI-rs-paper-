@@ -6,18 +6,20 @@ The evidence is organized into three layers. The first executes the pinned filte
 \subsection{Reproducible Filter Test}
 The existing benchmark loads \texttt{lib/frame-filter.ts} directly from the pinned Git revision, transpiles it with the product repository's TypeScript dependency, and runs it in an isolated JavaScript context with a simulated clock. Each scenario contains 120 opportunities separated by \SI{3}{\second} of simulated time. Canvas input is represented by deterministic 160-by-90 RGBA arrays. The scenarios are an unchanged image, alternating black/white images with no pose, and alternating images with repeated low-body pose hints.
 
-The test has no physical camera, face detector, pose estimator, remote interpretation, database, or notification provider. The pose is a supplied fixture rather than a MoveNet prediction. Exact assertions require the three acceptance counts in Table~\ref{tab:fixture}. Timed repetitions recorded by the harness are not used as end-to-end latency claims because its canvas and clock are simulated and most system stages are absent.
+The pose is a supplied fixture rather than a MoveNet prediction. Exact assertions require the three acceptance counts in Table~\ref{tab:fixture}. The harness also times 20 repetitions after warmup on an Intel Core i5-12450H with Node.js v26.13.1. These timings measure the filter function on synthetic arrays; camera acquisition, BlazeFace, MoveNet, transport, and remote interpretation are outside the timed region.
 
-\begin{table}[!t]
+\begin{table}[!b]
 \caption{Measured Filter Decisions On Deterministic Fixtures}
 \label{tab:fixture}\centering\footnotesize
-\begin{tabular}{L{3.5cm}rrr}
-\toprule Fixture & Opportunities & Accepted & Rejected\\\midrule
-Unchanged image & 120 & 0 & 120\\
-Alternating image; no pose & 120 & 1 & 119\\
-Alternating image; low-body pose & 120 & 119 & 1\\\bottomrule
+\setlength{\tabcolsep}{3pt}\begin{tabular}{L{2.4cm}rrr}
+\toprule Fixture & Accepted & Rejected & Median (ms)\\\midrule
+Unchanged image & 0 & 120 & 110.626\\
+Alternating; no pose & 1 & 119 & 110.494\\
+Alternating; low-body pose & 119 & 1 & 112.042\\\bottomrule
 \end{tabular}
 \end{table}
+
+Each row contains 120 opportunities. The reported median is the recorded duration of one complete 120-call filter run; the per-opportunity equivalents are approximately \SIrange{0.92}{0.93}{\milli\second}.
 
 The unchanged sequence exercises motion rejection. The alternating sequence initially has above-baseline relative motion and then adapts to the persistent changes, illustrating why its single acceptance should not be interpreted as a false-positive rate. The low-body sequence exercises the score and emergency-cooldown path after initialization. Its 119 accepted opportunities do not represent 119 detected falls: there are no independently labeled incidents and no remote classification in the experiment.
 
@@ -77,19 +79,21 @@ The overlap term in (\ref{eq:union}) prevents double counting a forced check tha
 The every-fourth-opportunity ingestion condition depends on the global opportunity counter, not on the number of accepted frames. Under the exact-grid forced-only assumptions, and assuming nonempty pose hints at all eligible opportunities, the first hour has 28 coverage-eligible opportunities in single-stream mode and 13 in one multi-camera slot. These are opportunities before embedding limits, duplicate rejection, or write errors; they are not stored-image counts.
 
 \subsection{Published Comparison Context}\label{sec:published}
-Table~\ref{tab:external} presents published numerical context without converting it into DRISHTI AI results. NoScope's speed is for specialized binary video queries. BlazeFace reports a face-detector component result. MoveNet documents a pose model and device-dependent performance. UCF-Crime describes a dataset and anomaly task. None measures this application's combined browser, remote service, retrieval, and alert path.
+Table~\ref{tab:external} places the executed filter result beside primary-source video-analytics findings. The published systems optimize distinct tasks: NoScope and BlazeIt accelerate video queries, Focus trades ingestion cost against later query latency, and Reducto filters frames near cameras while maintaining its specified query accuracy. The comparison identifies relevant experimental baselines and the task boundary for each number.
 
 \begin{table*}[!t]
 \caption{Primary-Source Comparison Context}
 \label{tab:external}\centering\footnotesize
-\begin{tabular}{L{2.7cm}L{4.1cm}L{4.5cm}L{4.2cm}}
-\toprule Source & Published result or fixed specification & Task and boundary & Valid use in this paper\\\midrule
-NoScope \cite{noscope} & 265--15,500 times real-time throughput; within 1--5\% of reference-network accuracy (abstract, p.~1586) & Binary object-presence queries on fixed-angle video with specialized cascades & Motivation for matched cascade baselines; no transferred speedup\\
-BlazeFace \cite{blazeface} & 200--1000+ frames/s on flagship devices (abstract, p.~1) & Face detection on mobile graphics processors & Component context; not browser pipeline timing\\
-MoveNet \cite{movenet} & 17 keypoints; 30+ frames/s (tutorial opening paragraph) & Pose estimation; documented 30+ frames/s on most modern desktops, laptops, and phones & Input representation; exact local rate must be measured\\
-UCF-Crime \cite{sultani} & 1900 videos; \SI{128}{\hour}; 13 anomalies (abstract, p.~6479) & Long untrimmed surveillance videos with anomaly evaluation & Candidate benchmark with explicit class mapping\\
-MLCommons \cite{mlpower} & System-level wall-power measurement & Defined inference workloads and measurement windows & Measurement-boundary guidance, not certification\\
-DRISHTI AI & 0, 1, and 119 accepted of 120 opportunities & Deterministic filter-only fixtures & Software regression evidence; no accuracy or power result\\\bottomrule
+\begin{tabular}{L{2.4cm}L{5.3cm}L{6.5cm}}
+\toprule Source & Reported result and locator & Evaluated task\\\midrule
+NoScope \cite{noscope} & 265--15,500 times real-time throughput; within 1--5\% of reference-network accuracy (abstract, p.~1586) & Specialized binary object-presence queries on fixed-angle video\\
+BlazeIt \cite{blazeit} & Up to 83$\times$ faster than the next-best method for limit queries (Sec.~9, p.~539) & Declarative aggregation and limit queries over video\\
+Focus \cite{focus} & 48$\times$ cheaper ingestion than expensive CNNs; 125$\times$ lower query latency than NoScope (abstract, p.~269) & Approximate index for later object-class queries on commercial video\\
+Reducto \cite{reducto} & 51--97\% of frames filtered while meeting specified query accuracy targets (abstract, p.~359) & Camera-side filtering for tagging, counting, and bounding-box queries\\
+BlazeFace \cite{blazeface} & 200--1000+ frames/s on flagship devices (abstract, p.~1) & Face detection on mobile graphics processors\\
+MoveNet \cite{movenet} & 17 keypoints; 30+ frames/s (tutorial introduction) & Pose estimation on modern desktops, laptops, and phones\\
+UCF-Crime \cite{sultani} & 1900 videos; \SI{128}{\hour}; 13 anomalies (abstract, p.~6479) & Dataset specification for long surveillance-video anomaly evaluation\\
+DRISHTI AI (this work) & 0, 1, and 119 accepted of 120 opportunities; \SIrange{110.494}{112.042}{\milli\second} per 120 filter calls (Table~\ref{tab:fixture}) & Executed deterministic filter fixtures on the pinned implementation\\\bottomrule
 \end{tabular}
 \end{table*}
 
