@@ -22,7 +22,7 @@
 | Role | Name | Supplied affiliation | Email |
 | --- | --- | --- | --- |
 | Corresponding author | Mukul Mishra | B.Tech in Computer Science & Engineering, A.K.T.U., Delhi, India | mukulmishra795@gmail.com |
-| Author | Yuvraj Sharma | B.Tech in Computer Science & Engineering, A.K.T.U., Delhi, India | 266cse2324@rkgit.edu.in |
+| Author | Yuvraj Sharma | B.Tech in Computer Science & Engineering, A.K.T.U., Delhi, India | codewyuu@gmail.com |
 | Author | Rajesh Kumar | B.Tech in Computer Science & Engineering, A.K.T.U., Delhi, India | rathore63raj@gmail.com |
 
 - Dr. Gaganjot Kaur is the mentor. Place her in a proposed acknowledgment only after the authors approve the wording and confirm the venue's rules. Do not add her to the author block without an explicit authorship decision.

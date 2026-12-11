@@ -141,6 +141,8 @@ Current validation: 17-page PDF, 9 vector figures, 12 tables, 120 PDF links (39 
 
 ## Executed component replay and usage probe (11 December 2026)
 
+Author contact correction: the corresponding user's latest instruction gives Yuvraj Sharma's manuscript email as `codewyuu@gmail.com`, superseding the older address recorded in project coordination instructions. Contribution roles for this DRISHTI AI paper still require author confirmation; the supplied example image describes a different blockchain paper and names Yash Bahuguna rather than Rajesh Kumar.
+
 | Claim | Evidence and exact boundary | Classification |
 | --- | --- | --- |
 | The pinned browser gate can be replayed on bundled video | `benchmarks/video-benchmark.mjs` loads `lib/frame-filter.ts` from `c508ad9` by `git show`, serves pinned `public/videos/*.mp4`, and runs the installed BlazeFace and MoveNet Lightning browser bundles. Filter state resets for each clip. Pose inference is synchronized to seeks, unlike the production asynchronous perception loop. | Executed component replay |
