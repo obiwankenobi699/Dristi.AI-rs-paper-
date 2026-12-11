@@ -218,4 +218,20 @@ S.~Bai, K.~Chen, X.~Liu, J.~Wang, W.~Ge, S.~Song, K.~Dang, P.~Wang, S.~Wang,
   2025. [Online]. Available: \url{https://arxiv.org/abs/2502.13923}
 \BIBentrySTDinterwordspacing
 
+\bibitem{qwen3bcard}
+\BIBentryALTinterwordspacing
+{Qwen Team}, ``{Qwen2.5-VL-3B-Instruct} model card,'' Hugging Face model
+  repository, revision de2d1939c63683578824ad657aa31af7042a7731, accessed: Dec.
+  11, 2026. [Online]. Available:
+  \url{https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct/tree/de2d1939c63683578824ad657aa31af7042a7731}
+\BIBentrySTDinterwordspacing
+
+\bibitem{qwen3bconfig}
+\BIBentryALTinterwordspacing
+------, ``{Qwen2.5-VL-3B-Instruct} configuration,'' Hugging Face model
+  repository, revision de2d1939c63683578824ad657aa31af7042a7731, accessed: Dec.
+  11, 2026. [Online]. Available:
+  \url{https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct/blob/de2d1939c63683578824ad657aa31af7042a7731/config.json}
+\BIBentrySTDinterwordspacing
+
 \end{thebibliography}

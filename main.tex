@@ -16,7 +16,7 @@
 \usepackage[hyphens]{url}
 \definecolor{linkblue}{HTML}{234E70}
 \usepackage[unicode,colorlinks=true,allcolors=linkblue,bookmarksnumbered]{hyperref}
-\hypersetup{pdftitle={DRISHTI AI: Architecture and Modeled Resource Analysis of a Camera Monitoring and Retrieval System},pdfauthor={Mukul Mishra, Yuvraj Sharma, Rajesh Kumar}}
+\hypersetup{pdftitle={DRISHTI AI: Architecture and Modeled Resources of a Camera Surveillance and Retrieval System},pdfauthor={Mukul Mishra, Yuvraj Sharma, Rajesh Kumar, Gaganjot Kaur},pdfkeywords={video surveillance, cascade inference, image-text retrieval, resource modeling, system architecture}}
 \urlstyle{same}
 \raggedbottom
 \clubpenalty=10000
@@ -27,19 +27,21 @@
 \makeatother
 \newcommand{\pending}{\textit{Not measured}}
 \DeclareSIUnit{\kwh}{kWh}
+\DeclareSIUnit{\watthour}{Wh}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \tikzset{box/.style={draw=linkblue,fill=linkblue!4,rounded corners=1pt,align=center,font=\fontsize{8}{9}\selectfont,inner sep=4pt,minimum height=8mm,line width=.6pt},flow/.style={-{Latex[length=1.8mm]},line width=.6pt,draw=linkblue},decision/.style={diamond,draw=linkblue,fill=orange!7,aspect=2.4,align=center,font=\fontsize{8}{9}\selectfont,inner sep=1pt,line width=.6pt},lab/.style={font=\fontsize{7}{8}\selectfont,fill=white,inner sep=1pt}}
 \begin{document}
-\title{DRISHTI AI: Architecture and Modeled Resource Analysis of a Camera Monitoring and Retrieval System}
-\author{\IEEEauthorblockN{Mukul Mishra}
-\IEEEauthorblockA{Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\mukulmishra795@gmail.com}
-\and\IEEEauthorblockN{Yuvraj Sharma}
-\IEEEauthorblockA{Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\266cse2324@rkgit.edu.in}
-\and\IEEEauthorblockN{Rajesh Kumar}
-\IEEEauthorblockA{Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\rathore63raj@gmail.com}}
+\title{DRISHTI AI: Architecture and Modeled Resources of a Camera Surveillance and Retrieval System}
+\author{\begin{tabular}{@{}c@{\hspace{1.2cm}}c@{}}
+\begin{tabular}{c}Mukul Mishra\\Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\mukulmishra795@gmail.com\end{tabular}
+& \begin{tabular}{c}Yuvraj Sharma\\Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\266cse2324@rkgit.edu.in\end{tabular}
+\\[1em]
+\begin{tabular}{c}Rajesh Kumar\\Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\rathore63raj@gmail.com\end{tabular}
+& \begin{tabular}{c}Gaganjot Kaur\\Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\gaganjot28784@gmail.com\end{tabular}
+\end{tabular}}
 \maketitle
 \begin{abstract}
-DRISHTI AI combines browser-side camera monitoring with event interpretation, alert handling, and frame retrieval. This implementation paper traces a pinned web and backend revision through acquisition, local perception, frame selection, remote vision analysis, persistence, and multimodal search. It distinguishes implemented paths from configuration-dependent services, a mobile prototype, and a proposed local quantized model. An executed regression harness applies the actual frame filter to three deterministic 120-opportunity fixtures: static input yields zero accepted frames, motion-only input one, and repeated low-body pose input 119. Four further isolated tests pass for duplicate rejection above the structural-similarity threshold, forced ingestion, pruning at 2000 indexed points, and cache invalidation after ingest. These tests establish control-flow behavior rather than event-detection accuracy. Exact-grid analysis gives forced-check intervals of 33 and 70 seconds for the single-stream and multi-camera schedules. An image-token and marginal-electricity model gives conditional cost bounds under explicitly assumed request rates and power, while text/output usage, idle draw, hardware, and model-quality equivalence remain unmeasured. The audit shows that the live gate also limits indexed evidence and that duplicate rejection follows embedding. A matched, permissioned footage study with labeled events, provider usage logs, retrieval judgments, and wall-power measurements is needed to quantify operational quality and cost.
+DRISHTI AI combines browser-side camera monitoring with event interpretation, alert handling, and frame retrieval. This implementation paper traces a pinned web and backend revision through acquisition, local perception, frame selection, remote vision analysis, persistence, and multimodal search. It distinguishes implemented paths from configuration-dependent services, a mobile prototype, and a specified local vision-model candidate. An executed regression harness applies the actual frame filter to three deterministic 120-opportunity fixtures: static input yields zero accepted frames, motion-only input one, and repeated low-body pose input 119. Four further isolated tests pass for duplicate rejection above the structural-similarity threshold, forced ingestion, pruning at 2000 indexed points, and cache invalidation after ingest. These tests establish control-flow behavior rather than event-detection accuracy. Exact-grid analysis gives forced-check intervals of 33 and 70 seconds for the single-stream and multi-camera schedules. An image-token and marginal-electricity model gives conditional cost bounds under explicitly assumed request rates and power, while text/output usage, idle draw, hardware, and model-quality equivalence remain unmeasured. The audit shows that the live gate also limits indexed evidence and that duplicate rejection follows embedding. A matched, permissioned footage study with labeled events, provider usage logs, retrieval judgments, and wall-power measurements is needed to quantify operational quality and cost.
 \end{abstract}
 \begin{IEEEkeywords}
 video surveillance, cascade inference, energy modeling, multimodal retrieval, system architecture

@@ -1,6 +1,6 @@
 \section{Introduction}
 \label{sec:intro}
-Video surveillance produces a continuing stream of images, whereas an operator needs a much smaller set of observations that can be interpreted, reviewed, and retrieved. A surveillance application must therefore decide when to inspect a frame, what evidence to retain, and how to expose uncertainty when a service is unavailable. These decisions interact. A frame discarded before interpretation cannot produce an alert through that path; a frame omitted from the index cannot later be retrieved by similarity search. Increasing selectivity can reduce work while also reducing the evidence available to downstream stages. Video anomaly detection is an active research area spanning several task definitions \cite{vadsurvey}, and the same scale makes the privacy and retention treatment of footage a design requirement rather than an afterthought \cite{dpdp}.
+Video surveillance produces a continuing stream of images, whereas an operator needs a much smaller set of observations that can be interpreted, reviewed, and retrieved. A surveillance application must therefore decide when to inspect a frame, what evidence to retain, and how to expose uncertainty when a service is unavailable. These decisions interact. A frame discarded before interpretation cannot produce an alert through that path; a frame omitted from the index cannot later be retrieved by similarity search. Increasing selectivity can reduce work while also reducing the evidence available to downstream stages. Video anomaly detection is an active research area spanning several task definitions~\cite{vadsurvey}, and the volume of footage makes privacy and retention a design requirement~\cite{dpdp}.
 
 DRISHTI AI combines these functions in a browser-based surveillance interface and a Python retrieval service. The source repositories retain the name Nazar AI; the manuscript uses DRISHTI AI consistently for the system. The reviewed implementation is pinned to web/backend revision \texttt{c508ad9} and mobile revision \texttt{1d5448b}. It includes webcam and configured digital video recorder (DVR) inputs, local face and pose estimates, a heuristic frame filter, remote event interpretation, alert records, provider notifications, and text- or image-based search. The separate mobile application explores capture and notifications but includes demonstration and fallback behavior.
 
@@ -10,13 +10,13 @@ The contributions of this paper are:
 \begin{itemize}
 \item A source-traceable architecture of a complete surveillance and retrieval system, separating implemented functions from configuration-dependent services and prototypes.
 \item Executed regression contracts for the frame gate, ingestion, duplicate pruning, and search cache, run against the pinned implementation.
-\item Calculated request, storage, cost, and energy models with stated assumptions, and a proposed, unimplemented local quantized vision--language option.
+\item Calculated request, storage, cost, and energy models with stated assumptions, and a specified local vision--language model for a future fine-tuning comparison.
 \item A matched end-to-end evaluation protocol covering event quality, retrieval coverage, cost, and energy.
 \end{itemize}
 
 \section{Research Objectives}
 \label{sec:objectives}
-\subsection{Objectives and Scope}
+\subsection{Research Objectives}
 The first objective is to reconstruct the complete operational path rather than describing a generic detector followed by an alert. The contribution is a source-traceable architecture that distinguishes transport, local perception, frame selection, remote interpretation, indexing, retrieval, persistence, and operator assistance. The second objective is to make resource claims reproducible. We test the actual filter on deterministic inputs and derive resource relationships from explicit schedules and assumptions. The third objective is to define a comparison protocol that preserves task equivalence: the same footage, event labels, query relevance judgments, and hardware boundary must be used when comparing alternatives.
 
 Three findings motivate this treatment. First, single-stream and multi-camera modes do not share the same analysis schedule. Second, background indexing is downstream of the live acceptance decision, so it does not independently preserve all scenes rejected by the gate. Third, duplicate-image rejection occurs after the embedding computation, separating storage savings from inference savings. These are implementation findings supported by control flow, not claims about improved accuracy or reduced electricity consumption.
