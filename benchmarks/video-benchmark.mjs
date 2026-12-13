@@ -98,6 +98,8 @@ try {
         video.addEventListener('error', () => reject(new Error(`decode ${name}`)), { once: true })
       })
       const rows = []
+      // FrameFilter records Date.now() at construction for its warmup.
+      clock.now = epoch
       const filter = new FrameFilter()
       let previousPose = null, lastForced = epoch - 100000
       const duration = video.duration
@@ -143,7 +145,7 @@ try {
     reasons: rows.reduce((a, r) => (a[r.reason] = (a[r.reason] ?? 0) + 1, a), {}),
     rows,
   }))
-  const result = { source_revision: pinned, mode: `synchronized sampled-frame component replay, ${interval} s per clip, 640x360 canvas, no remote model`,
+  const result = { source_revision: pinned, clock_reset_before_filter: true, mode: `synchronized sampled-frame component replay, ${interval} s per clip, 640x360 canvas, no remote model`,
     browser: browser.version(), model_config: 'BlazeFace maxFaces=1 scoreThreshold=0.5; MoveNet SINGLEPOSE_LIGHTNING smoothing=true minPoseScore=0.3', clips: summarized }
   const { writeFileSync } = await import('node:fs')
   writeFileSync(output, JSON.stringify(result, null, 2) + '\n')

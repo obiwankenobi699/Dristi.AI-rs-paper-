@@ -153,3 +153,46 @@ Author contact correction: the corresponding user's latest instruction gives Yuv
 The 14 MP4 clips are present in the private product tree at the pinned revision. No provenance, license, independent onset/offset labels, or verified permission record was found. The paper repository stores hashes and counters, not video frames. A reviewer needs controlled access to the private source and clips to rerun the replay; the artifact is not independently reproducible from public files. No Zenodo DOI has been invented. The four synthetic requests did not use footage. The 2024 tariff calculations in the paper are illustrative, not current billing. A provider usage/billing export and wall-power trace were not available for this run.
 
 Two modern primary scholarly sources were added to the literature review: Zanella et al., LAVAD, CVPR 2024, and Maaz et al., Video-ChatGPT, ACL 2024, pp. 12585–12602, DOI `10.18653/v1/2024.acl-long.679`. The comparison is task-based; neither paper's metric is presented as a DRISHTI AI result. Private product GitHub links were removed from the manuscript bibliography to make the draft anonymizable; implementation provenance remains in this internal evidence map.
+
+## Paired selection analysis (13 December 2026)
+
+Both pinned revisions resolved locally. Rechecked the live predicates in
+`c508ad9:app/pages/realtimeStreamPage/page.tsx` (466–511) and
+`c508ad9:components/CameraSlot.tsx` (325–349). Both increment before rejection,
+then require a multiple of four and nonempty pose keypoints for background
+eligibility. The separate event path is outside this comparison.
+
+- **Measured from existing traces.** `benchmarks/selection-analysis.py` matches
+  the 14 clip hashes across the two saved replays. Of 21 and 14 additional
+  forced selections, 14 in each schedule were at clip start. Excluding those
+  first rows leaves 43/232 and 16/66 selected. Five clips at each interval
+  have gate acceptances. The replay recreates FrameFilter and clears the
+  previous pose hint and forced timer per clip. It reuses the MoveNet instance
+  without an explicit smoothing reset. The simulated clock also persists
+  between clips until the first sampled frame resets it.
+- **Derived policy comparison.** `benchmarks/selection-results.json` records
+  paired counts by hash. With first periodic position four, requiring live
+  selection leaves 9 of 25 candidates (4 vs. 7 clips) at 3 s and 2 of 7
+  (1 vs. 5 clips) at 10 s. Positions one through three are sensitivity
+  scenarios. Independent indexing is hypothetical. No index was written or
+  queried in this analysis. No new video decoding or provider calls occurred.
+- **Regression rerun.** The three filter counts (0, 1, 119) and four local
+  pipeline contracts passed again. The original reported timings are unchanged.
+
+### Clock correction and controlled trials
+
+The archived paper runner at 4582bde constructs FrameFilter before rewinding
+the simulated clock. The pinned filter stores Date.now() at construction and
+adds zeros to the adaptive history while elapsed time is below 1500 ms.
+Reconstructed warmup includes 150/246 and 53/80 rows, with nine entire clips
+per schedule. These traces cannot estimate normal operation. Restricting
+phase four to later rows yields 7/12 and 2/3 without repairing history.
+The updated runner resets before construction and marks new outputs.
+
+Measured in 18 deterministic pairs using the pinned filter and synthetic
+inputs only (filter-benchmark.mjs --clock-test, clock-results.json). The
+five-tick offset increased motion-only acceptances from one to three or six.
+An initial assertion assuming monotonic suppression failed. The revised
+check captures this exploratory finding. With 11 ticks of offset the
+low-body fixture fell from 11 to zero at both intervals. No new video or
+end-to-end evaluation is claimed.

@@ -21,13 +21,33 @@ Alternating; low-body pose & 119 & 1 & 112.042\\\bottomrule
 
 The medians time a complete 120-call filter run; per-opportunity equivalents are \SIrange{0.92}{0.93}{\milli\second}. The alternating pixels rapidly enter the adaptive baseline, while supplied low-body hints exercise the score and emergency cooldown. None of the fixtures contains labeled incidents or a remote classification. The source comment's approximately 90\% filtering expectation is workload-dependent. The forced wrapper lies outside this isolated filter test, so zero gate acceptances do not imply zero remote calls.
 
-\subsection{Bundled-Video Component Replay}
-We decoded 14 MP4 files present at the pinned revision, totaling \SI{720.209}{\second}. Their filenames suggest security scenarios, but no source, permission record, event-onset annotations, or independent labels accompany them. We therefore measured frame selection, not detection correctness. A headless Chromium runner seeks each clip at the start of each \SI{3}{\second} or \SI{10}{\second} opportunity, letterboxes it into the application's 640-by-360 canvas, and runs the pinned BlazeFace, MoveNet Lightning, and \texttt{FrameFilter}. It resets model-history and filter state at each clip boundary and applies the corresponding strict forced-check threshold of \SI{30}{\second} or \SI{60}{\second}. The saved manifest records every clip hash, opportunity, gate decision, forced decision, and component timing.
+\subsection{Controlled Test of Replay Initialization}
+The original replay constructed each filter before rewinding the simulated clock. The filter records its construction time and rejects observations during its first \SI{1.5}{\second}. If the preceding clip ended at relative time $d$, the next clip stayed in warmup while $t-d<1.5$ (seconds). The corrected runner rewinds the clock before construction. This defect concerns the evaluation harness.
+
+We isolated the construction time in 18 paired trials using the pinned filter. For each fixture, we replayed 12 opportunities at each interval with the construction clock ahead by 0, 5, or 11 sampling intervals, then repeated with zero offset. We held pixels, hints, and evaluation timestamps fixed and disabled the external forced path.
+
+\begin{table}[!t]
+\caption{Gate Acceptances per 12 Synthetic Observations}
+\label{tab:clock}\centering\footnotesize
+\begin{tabular}{llrrrc}
+\toprule & & \multicolumn{3}{c}{Offset (intervals)} & Reset first\\
+Fixture & Interval & 0 & 5 & 11 & All offsets\\\midrule
+Static & Both & 0 & 0 & 0 & 0\\
+Motion only & 3 s & 1 & 3 & 0 & 1\\
+Motion only & 10 s & 1 & 6 & 0 & 1\\
+Low-body pose & Both & 11 & 6 & 0 & 11\\\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:clock} shows why a simple correction factor would fail. During warmup the filter adds zeros to its adaptive motion history. A longer warmup can therefore increase the relative motion score on later observations even as it blocks earlier ones. The motion-only result prompted this interpretation after inspection of the trials.
+
+\subsection{Audit of Archived Video Replays}
+The original runs decoded 14 MP4 files present at the pinned revision, totaling \SI{720.209}{\second}. Their filenames suggest security scenarios, but no source, permission record, event-onset annotations, or independent labels accompany them. We therefore measured frame selection, not detection correctness. A headless Chromium runner seeks each clip at the start of each \SI{3}{\second} or \SI{10}{\second} opportunity, letterboxes it into the application's 640-by-360 canvas, and runs the pinned BlazeFace, MoveNet Lightning, and \texttt{FrameFilter}. It creates a new filter, clears the previous pose hint, and resets the forced timer for each clip. It reuses the detectors across clips without explicitly resetting MoveNet smoothing. Reconstruction from the original timestamps puts 150/246 and 53/80 observations in warmup, respectively, including every observation in nine clips per schedule. We retain these traces to audit the harness. We have not rerun the footage with the corrected clock. Each replay applies the corresponding strict forced-check threshold of \SI{30}{\second} or \SI{60}{\second}. The saved manifest records every clip hash, opportunity, gate decision, forced decision, and component timing.
 
 The production interface computes pose on an asynchronous render loop; this replay synchronizes it to sampled frames. It does not invoke the remote event model, notifications, or image index. Table~\ref{tab:video} reports the counts. At \SI{3}{\second} sampling, the gate accepts 36/246 opportunities (14.6\%); forced checks and gate decisions overlap on three opportunities, producing 57 selected frames. At \SI{10}{\second}, the gate accepts 16/80 (20.0\%); three overlaps produce 30 selected frames. The different rates reflect different samples and state transitions, not an accuracy comparison between modes. Median combined face-and-pose inference was \SI{140.65}{\milli\second} and \SI{126.65}{\milli\second}, respectively, on this browser/host; median filter times were \SI{0.70}{\milli\second} and \SI{0.65}{\milli\second}. These are component timings, not camera-to-alert latency.
 
 \begin{table}[!t]
-\caption{Measured Selection on 14 Bundled Clips}
+\caption{Archived Selection Counts with Clock Carryover}
 \label{tab:video}\centering\footnotesize
 \begin{tabular}{lrrrr}
 \toprule Schedule & Opportunities & Gate & Forced & Union\\\midrule
@@ -35,6 +55,28 @@ The production interface computes pose on an asynchronous render loop; this repl
 \SI{10}{\second} & 80 & 16 & 17 & 30\\\bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Effect of Clip Starts}
+We count a forced check as additional only when the gate rejects the same observation. At \SI{3}{\second}, 14 of 21 additional selections occurred at time zero. At \SI{10}{\second}, all 14 did. The three later checks at the longer interval coincided with gate acceptances. Excluding the first observation of each clip leaves 43/232 selected at \SI{3}{\second} and 16/66 at \SI{10}{\second}. The gate alone accepted at least one observation in only five of 14 clips at each interval. Removing the first row leaves the filter history unchanged, so these counts cannot predict a continuous camera run.
+
+\subsection{Paired Comparison of Background Indexing Policies}
+We matched clips by SHA-256 across schedules and numbered observations from one within each clip. The independent policy checks observations 4, 8, 12, and so on. It accepts a checked observation if pose keypoints are present. The implemented policy additionally requires live selection. We applied both predicates to the same rows without changing the remote selection schedule. Table~\ref{tab:paired} counts eligible observations and clips with at least one such observation.
+
+\begin{table}[!t]
+\caption{Background Indexing Eligibility on the Same Replay Rows}
+\label{tab:paired}\centering\footnotesize
+\begin{tabular}{llrr}
+\toprule Interval & Policy & Candidates & Clips (of 14)\\\midrule
+\SI{3}{\second} & Independent & 25 & 7\\
+ & Live selection required & 9 & 4\\
+\SI{10}{\second} & Independent & 7 & 5\\
+ & Live selection required & 2 & 1\\\bottomrule
+\end{tabular}
+\end{table}
+
+Live selection excluded 16 of 25 candidates across seven clips at \SI{3}{\second} and five of seven across five clips at \SI{10}{\second}. Because the implemented rule adds a condition, the direction of the difference follows by construction. Its magnitude depends on when poses and selections coincide.
+
+To test sensitivity to counter initialization, we shifted only the first periodic opportunity to positions one, two, three, or four, keeping the stride at four. In that order, the counts with live selection versus independent sampling were 4/25, 8/26, 5/28, and 9/25 at \SI{3}{\second}, and 2/3, 2/8, 3/8, and 2/7 at \SI{10}{\second}. These are alternative alignments of the same data. Restricting the fourth-position comparison to rows outside warmup gives 7/12 and 2/3. This restriction leaves the altered motion history intact. Neither comparison measures event ingestion, duplicate rejection, or storage outcomes.
 
 \subsection{Storage and Cache Regression Contracts}
 \texttt{benchmarks/pipeline-tests.py} extracts the pinned Python modules into a temporary directory and executes the actual ingestion router, SSIM implementation, local Qdrant service, and search-cache code. A deterministic 1024-dimensional encoder and an unavailable-reviewer fallback isolate these contracts from model downloads and provider calls. Table~\ref{tab:contracts} records four passing tests: identical images gave SSIM $=1>0.95$ and left one point; forcing that image created a second point; pruning 2001 points retained 2000 and removed the oldest point and thumbnail; ingestion changed the cache key and the next identical query recomputed its embedding. The preceding warm query reused the cache. Old-version entries remain physically present until eviction; invalidation means they cannot be reused with the new key. Dependency versions and source hashes accompany the output.
@@ -139,7 +181,7 @@ Local model, electricity & US\$0.0021 & US\$0.0225\\\bottomrule
 \end{tabular}
 \end{table}
 
-The bounds use the single-stream ideal grid and assume a call for every selected opportunity; actual gate and forced-check overlap determines the count. The local row assumes an incremental \SI{150}{\watt} for \SI{3}{\second} per call, giving \SI{0.125}{\watthour} and US\$0.00001875 at US\$0.15 per \si{\kwh}. This is a proposed-model scenario, not a measured checkpoint or a complete operating cost. A \SI{3}{\second} serial service time would imply approximately 9\% utilization at 110 calls/hour and 100\% at 1200 calls/hour for one stream; four \SI{10}{\second} slots at 360 calls/hour each imply 120\% before embedding, decoding, or retries. The filter fixture with 119 acceptances out of 120 demonstrates why the forced-only count cannot be treated as a cap.
+The bounds use the single-stream ideal grid and assume a call for every selected opportunity; actual gate and forced-check overlap determines the count. The local row assumes an incremental \SI{150}{\watt} for \SI{3}{\second} per call, giving \SI{0.125}{\watthour} and US\$0.00001875 at US\$0.15 per \si{\kwh}. This is a proposed-model scenario, not a measured checkpoint or a complete operating cost. The filter fixture with 119 acceptances out of 120 demonstrates why the forced-only count cannot be treated as a cap.
 
 The image-only bounds in Table~\ref{tab:cost} exclude the measured prompt and output terms and therefore sit below the full-request example above. Cached tokens, retries, and model-specific output enter~\eqref{eq:tokens} separately. The local scenario additionally excludes idle draw, hardware amortization, storage, and maintenance; its row represents marginal electricity under assumed power and service time. The model rows have no matched event-quality measurement.
 
@@ -157,4 +199,4 @@ Here $P(t)$ is wall power in watts. No wall trace was recorded; the local cost r
 \label{sec:protocol}
 The component results leave three operational questions. A labeled, permissioned continuous-video study must record event onset and offset, ordinary sitting and crouching negatives, and the exact camera schedule to estimate event recall, false alerts per camera-hour, and onset-to-received-alert latency. Every missed event remains in the denominator. A frozen image index with independent query relevance judgments is needed to separate missing evidence from ranking errors and to measure precision@$K$ and recall@$K$. Those outcomes cannot be inferred from the selected-frame fraction.
 
-A matched resource run must log model identifiers, token usage, cache and retries, provider charges, and local wall power over the same camera-hour workload. Whole-system energy is the integral of measured power in~\eqref{eq:energy}; the assumed constant-load examples above are sensitivity calculations. Until those observations exist, no full-system cost, retrieval-quality, or alert-delivery advantage is claimed. The released harness and per-opportunity counters permit a reviewer with controlled access to the pinned source and clips to repeat the component replay; the private product source and footage cannot be independently reconstructed from hashes alone.
+A matched resource run must log model identifiers, token usage, cache and retries, provider charges, and local wall power over the same camera-hour workload. Whole-system energy is the integral of measured power in~\eqref{eq:energy}; the assumed constant-load examples above are sensitivity calculations. Until those observations exist, no full-system cost, retrieval-quality, or alert-delivery advantage is claimed. The released harness and per-opportunity counters permit a reviewer with controlled access to the pinned source and clips to inspect the component replay using the archived harness; the private product source and footage cannot be independently reconstructed from hashes alone.

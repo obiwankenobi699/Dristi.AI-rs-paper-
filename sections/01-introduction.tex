@@ -4,21 +4,17 @@ Video surveillance produces a continuing stream of images, whereas an operator n
 
 DRISHTI AI combines these functions in a browser-based surveillance interface and a Python retrieval service. The source repositories retain the name Nazar AI; the manuscript uses DRISHTI AI consistently for the system. The reviewed implementation is pinned to web/backend revision \texttt{c508ad9} and mobile revision \texttt{1d5448b}. It includes webcam and configured digital video recorder (DVR) inputs, local face and pose estimates, a heuristic frame filter, remote event interpretation, alert records, provider notifications, and text- or image-based search. The separate mobile application explores capture and notifications but includes demonstration and fallback behavior.
 
-The central research question is: \emph{how does a staged frame-selection policy change remote-analysis demand and retained evidence?} We answer it with source tracing, seven regression contracts, a bundled-video component replay, and a small remote token-usage test. Event sensitivity, retrieval quality, and end-to-end cost require different observations and remain outside these component results.
+We ask two questions. \emph{How does replay initialization affect frame selection, and which background indexing candidates does live selection exclude on a fixed trace?} We isolate the second effect by holding the sampled frames, pose estimates, and indexing schedule fixed while changing only the requirement for live selection.
 
-The contributions of this paper are:
+Our contributions are:
 \begin{itemize}
-\item A source-traceable architecture of a complete surveillance and retrieval system, separating implemented functions from configuration-dependent services and prototypes.
-\item Executed regression contracts for the frame gate, ingestion, duplicate pruning, and search cache, run against the pinned implementation.
-\item Measured gate selection on bundled clips at two schedules and remote token usage on a procedural image, alongside explicitly modeled request and resource bounds.
+\item A source audit tracing how one browser decision controls two downstream paths, remote interpretation and background indexing.
+\item A controlled test of clock initialization in a stateful frame filter, alongside an audit of startup and periodic checks in archived video traces.
+\item A paired comparison of indexing policies across two sampling intervals and four counter offsets. The comparison can be reproduced from the recorded decisions without access to private footage.
 \end{itemize}
 
-\section{Research Objectives}
-\label{sec:objectives}
-\subsection{Research Objectives}
-We reconstruct the implemented acquisition, local perception, selection, remote interpretation, indexing, retrieval, and alert paths from pinned source. We then measure how often the local gate selects decoded observations under two schedules and how many tokens the remote action reports for a controlled synthetic request. The key system question is whether saving remote calls also removes images needed for later search.
+\section{Study Scope}\label{sec:objectives}
 
-\subsection{Scope}
 The study measures component behavior, not event accuracy or operator benefit. A generated event is a model decision rather than ground truth; a notification request is not receipt. The separate mobile application remains a prototype. Section~\ref{sec:literature} reviews prior methods, Section~\ref{sec:method} defines the audit boundary, Sections~\ref{sec:live}--\ref{sec:operations} trace the pipelines, and Section~\ref{sec:results} reports executed results and analytical bounds.
 
 \section{Literature Review}

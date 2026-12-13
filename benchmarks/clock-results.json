@@ -1,0 +1,132 @@
+{
+  "revision": "c508ad9dc9d49997286293a27ac3cb1b7ea41cb4",
+  "opportunitiesPerTrial": 12,
+  "trials": [
+    {
+      "intervalMs": 3000,
+      "name": "static",
+      "previousTicks": 0,
+      "original": 0,
+      "corrected": 0
+    },
+    {
+      "intervalMs": 3000,
+      "name": "static",
+      "previousTicks": 5,
+      "original": 0,
+      "corrected": 0
+    },
+    {
+      "intervalMs": 3000,
+      "name": "static",
+      "previousTicks": 11,
+      "original": 0,
+      "corrected": 0
+    },
+    {
+      "intervalMs": 3000,
+      "name": "motion_only",
+      "previousTicks": 0,
+      "original": 1,
+      "corrected": 1
+    },
+    {
+      "intervalMs": 3000,
+      "name": "motion_only",
+      "previousTicks": 5,
+      "original": 3,
+      "corrected": 1
+    },
+    {
+      "intervalMs": 3000,
+      "name": "motion_only",
+      "previousTicks": 11,
+      "original": 0,
+      "corrected": 1
+    },
+    {
+      "intervalMs": 3000,
+      "name": "fall_fixture",
+      "previousTicks": 0,
+      "original": 11,
+      "corrected": 11
+    },
+    {
+      "intervalMs": 3000,
+      "name": "fall_fixture",
+      "previousTicks": 5,
+      "original": 6,
+      "corrected": 11
+    },
+    {
+      "intervalMs": 3000,
+      "name": "fall_fixture",
+      "previousTicks": 11,
+      "original": 0,
+      "corrected": 11
+    },
+    {
+      "intervalMs": 10000,
+      "name": "static",
+      "previousTicks": 0,
+      "original": 0,
+      "corrected": 0
+    },
+    {
+      "intervalMs": 10000,
+      "name": "static",
+      "previousTicks": 5,
+      "original": 0,
+      "corrected": 0
+    },
+    {
+      "intervalMs": 10000,
+      "name": "static",
+      "previousTicks": 11,
+      "original": 0,
+      "corrected": 0
+    },
+    {
+      "intervalMs": 10000,
+      "name": "motion_only",
+      "previousTicks": 0,
+      "original": 1,
+      "corrected": 1
+    },
+    {
+      "intervalMs": 10000,
+      "name": "motion_only",
+      "previousTicks": 5,
+      "original": 6,
+      "corrected": 1
+    },
+    {
+      "intervalMs": 10000,
+      "name": "motion_only",
+      "previousTicks": 11,
+      "original": 0,
+      "corrected": 1
+    },
+    {
+      "intervalMs": 10000,
+      "name": "fall_fixture",
+      "previousTicks": 0,
+      "original": 11,
+      "corrected": 11
+    },
+    {
+      "intervalMs": 10000,
+      "name": "fall_fixture",
+      "previousTicks": 5,
+      "original": 6,
+      "corrected": 11
+    },
+    {
+      "intervalMs": 10000,
+      "name": "fall_fixture",
+      "previousTicks": 11,
+      "original": 0,
+      "corrected": 11
+    }
+  ]
+}

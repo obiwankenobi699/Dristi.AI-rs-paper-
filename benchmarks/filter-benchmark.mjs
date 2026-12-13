@@ -44,13 +44,13 @@ const pose = Array.from({ length: 17 }, (_, index) => ({
 }))
 const noPose = []
 
-function runScenario(name) {
-  clock.now = epochMs
+function runScenario(name, { previousMs = 0, intervalMs = 3000, length = 120 } = {}) {
+  clock.now = epochMs + previousMs
   const filter = new FrameFilter()
   const reasons = {}
   let sent = 0
-  for (let tick = 0; tick < 120; tick++) {
-    clock.now = epochMs + tick * 3000
+  for (let tick = 0; tick < length; tick++) {
+    clock.now = epochMs + tick * intervalMs
     const frame = name === 'static' ? black : tick % 2 === 0 ? black : white
     const result = filter.evaluate({
       width,
@@ -66,11 +66,34 @@ function runScenario(name) {
     reasons[result.reason] = (reasons[result.reason] || 0) + 1
     if (result.send) sent++
   }
-  return { name, opportunities: 120, sent, blocked: 120 - sent, reasons }
+  return { name, opportunities: length, sent, blocked: length - sent, reasons }
 }
 
 const names = ['static', 'motion_only', 'fall_fixture']
-const outcomes = names.map(runScenario)
+if (process.argv[4] === '--clock-test') {
+  const trials = []
+  for (const intervalMs of [3000, 10000]) {
+    for (const name of names) {
+      for (const previousTicks of [0, 5, 11]) {
+        const options = { intervalMs, length: 12 }
+        const original = runScenario(name, { ...options, previousMs: previousTicks * intervalMs })
+        const corrected = runScenario(name, options)
+        const expected = name === 'static' ? 0 : name === 'motion_only' ? 1 : 11
+        assert.equal(corrected.sent, expected)
+        if (name === 'motion_only' && previousTicks === 5) {
+          assert.ok(original.sent > corrected.sent)
+        } else {
+          assert.equal(original.sent, Math.min(expected, 11 - previousTicks))
+        }
+        trials.push({ intervalMs, name, previousTicks, original: original.sent, corrected: corrected.sent })
+      }
+    }
+  }
+  console.log(JSON.stringify({ revision: revisionHash, opportunitiesPerTrial: 12, trials }, null, 2))
+  process.exit(0)
+}
+
+const outcomes = names.map(name => runScenario(name))
 assert.equal(outcomes[0].sent, 0)
 assert.equal(outcomes[1].sent, 1)
 assert.equal(outcomes[2].sent, 119)

@@ -16,7 +16,7 @@
 \usepackage[hyphens]{url}
 \definecolor{linkblue}{HTML}{234E70}
 \usepackage[unicode,colorlinks=true,allcolors=linkblue,bookmarksnumbered]{hyperref}
-\hypersetup{pdftitle={DRISHTI AI: Architecture and Modeled Resources of a Camera Surveillance and Retrieval System},pdfauthor={Mukul Mishra, Yuvraj Sharma, Rajesh Kumar, Gaganjot Kaur},pdfkeywords={video surveillance, cascade inference, image-text retrieval, resource modeling, system architecture}}
+\hypersetup{pdftitle={DRISHTI AI: How Live Frame Selection Limits Background Indexing in Camera Monitoring},pdfauthor={Mukul Mishra, Yuvraj Sharma, Rajesh Kumar, Gaganjot Kaur},pdfkeywords={video surveillance, frame selection, image-text retrieval, background indexing, system architecture}}
 \urlstyle{same}
 \raggedbottom
 \clubpenalty=10000
@@ -31,7 +31,7 @@
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \tikzset{box/.style={draw=linkblue,fill=linkblue!4,rounded corners=1pt,align=center,font=\fontsize{8}{9}\selectfont,inner sep=4pt,minimum height=8mm,line width=.6pt},flow/.style={-{Latex[length=1.8mm]},line width=.6pt,draw=linkblue},decision/.style={diamond,draw=linkblue,fill=orange!7,aspect=2.4,align=center,font=\fontsize{8}{9}\selectfont,inner sep=1pt,line width=.6pt},lab/.style={font=\fontsize{7}{8}\selectfont,fill=white,inner sep=1pt}}
 \begin{document}
-\title{DRISHTI AI: Architecture and Modeled Resources of a Camera Surveillance and Retrieval System}
+\title{DRISHTI AI: How Live Frame Selection Limits Background Indexing in Camera Monitoring}
 \author{\begin{tabular}{@{}c@{\hspace{1.2cm}}c@{}}
 \begin{tabular}{c}Mukul Mishra\\Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\mukulmishra795@gmail.com\end{tabular}
 & \begin{tabular}{c}Yuvraj Sharma\\Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\codewyuu@gmail.com\end{tabular}
@@ -41,10 +41,10 @@
 \end{tabular}}
 \maketitle
 \begin{abstract}
-DRISHTI AI combines browser-side camera monitoring, frame selection, remote event interpretation, alert handling, and image retrieval. We audit a pinned implementation and replay its face detector, pose detector, and frame filter on 14 bundled video clips totaling 12 minutes. At three-second sampling, the gate accepts 36 of 246 opportunities; scheduled forced checks raise the selected count to 57. At ten-second sampling, it accepts 16 of 80 and selects 30 after forced checks. These are synchronized component replays, not event-detection scores: the clips have no independently verified event boundaries, and the production interface runs perception asynchronously. Three deterministic gate fixtures accept 0, 1, and 119 of 120 opportunities, while four ingestion and cache regression tests pass. A separate synthetic-image test through the pinned remote action records 411 input and 40 output tokens per call for one hosted model and 3159 input and 41 output tokens for another. Provider charges, wall power, retrieval relevance, and alert receipt were not measured. Source tracing shows that the live gate also controls evidence reaching the image index, whereas duplicate rejection occurs after embedding. We present these findings as implementation and component measurements, with explicit accounting boundaries for subsequent field evaluation.
+DRISHTI AI uses one browser decision to select frames for remote interpretation and to limit background indexing. We examine how replay initialization affects evaluation of this shared decision. In two archived replays of 14 clips, a simulated clock reset after filter construction extended the filter's warmup across all observations in nine clips at each sampling interval. We isolated this effect in 18 paired synthetic trials using the original filter. With alternating images and low-body pose hints, delayed initialization reduced 11 acceptances to zero in the longest offset condition. With alternating images alone, an intermediate offset increased one acceptance to six at ten-second sampling. Resetting the clock before construction restored consistent counts across offsets. We also compared background indexing rules on the archived traces. Of 25 periodic candidates with pose keypoints at three-second sampling, nine passed live selection. At ten-second sampling, two of seven passed. These counts describe the affected traces. They cannot estimate normal camera behavior, event accuracy, or retrieval quality. The results show why evaluations of stateful frame selection should test initialization independently of downstream indexing.
 \end{abstract}
 \begin{IEEEkeywords}
-video surveillance, cascade inference, energy modeling, multimodal retrieval, system architecture
+video surveillance, frame selection, background indexing, multimodal retrieval, system architecture
 \end{IEEEkeywords}
 \input{sections/01-introduction}
 \input{sections/02-architecture}
