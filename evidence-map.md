@@ -196,3 +196,83 @@ An initial assertion assuming monotonic suppression failed. The revised
 check captures this exploratory finding. With 11 ticks of offset the
 low-body fixture fell from 11 to zero at both intervals. No new video or
 end-to-end evaluation is claimed.
+
+### Synthetic initialization figure and post hoc check (16 December 2026)
+
+- **Measured.** Replaying the pinned filter with `--clock-test` reproduced
+  `benchmarks/clock-results.json` byte for byte. The 120-observation
+  fixtures also reproduced 0, 1 and 119 acceptances. No video was rerun.
+  Run `/usr/bin/python3 figures/initialization.py` with Pycairo to render
+  the PDF. The script checks the static zeros and paired pose counts.
+- **Derived after inspecting the trials.** In each 12-observation run,
+  warmup contributes w = offset + 1 zeros for reset after construction,
+  or w = 1 for reset before construction. Alternating images then give
+  mean j/(w+j) on the j-th subsequent observation. The motion-only score
+  is round(min(30, 12(w+j)/j)). Apply the threshold of 22 and a minimum
+  six-second gap between acceptances. Static inputs never pass motion.
+  Supplied low-body hints qualify on all 12-w changed observations, with
+  repeated low-body evidence bypassing cooldown after the first.
+  These rules reproduce both counts in all 18 pairs. This is an internal
+  consistency check on deterministic fixtures, not independent validation.
+
+### Synthetic onset sweep and offline checks (16 December 2026)
+
+- **Measured on generated arrays.** Node v26.15.0, pinned web revision
+  c508ad9, TypeScript filter loaded from Git. See
+  [method](benchmarks/README.md), [implementation](benchmarks/filter-benchmark.mjs)
+  and [counts](benchmarks/comparison-results.json). The 3468 runs are
+  two schedules times three change levels times two pose conditions times
+  289 onset positions. Excluding the first row is a second analysis of the
+  same runs. The sweep does not contain video, predicted poses or event labels.
+- **Derived from recorded counts.** The live rows of the matched-budget table
+  use totals.live.hits with low=false and after=false. Random means divide
+  totals.random.hits by 100. Delay is delaySum/hits. The indexing table
+  uses phases[3] at percent=2. Differences count added candidate opportunities,
+  never writes or search hits. The onset graph reads the neutral miss lists.
+- **Post hoc explanation.** In the pinned filter, updateBaseline includes the
+  current change, and the adaptive denominator is used only above 0.001.
+  At 2% motion, 19 prior zero observations make the mean exactly 0.001.
+  The first affected ten-second timestamp is 190 s. The complete set of
+  72 missed starts agrees with the independent grid calculation in
+  [evaluation-tests.py](benchmarks/evaluation-tests.py). This is the
+  implemented fallback behavior, not evidence that a production fix improves
+  task accuracy.
+- **Regression checks.** The four pinned ingestion and cache contracts
+  reproduced pipeline-results.json using cached dependencies. The original
+  archived-trace analysis and clock trials also reproduced their JSON.
+- **Implemented, unverified on video.** The replay now requires an explicit
+  media directory, creates a fresh smoothed MoveNet instance per clip and
+  supports reverse order. Analysis checks both directions with timing
+  fields excluded. Positive and deliberately mismatched trace fixtures
+  exercise the checker. No detector rerun or public-dataset evaluation
+  occurred. Historical clips remain excluded from new runs.
+- **Planned.** Labeled tracks, event delay and accuracy, retrieval relevance,
+  recording-group uncertainty, real detector order checks, access-control
+  remediation and submission approvals remain unverified. The working
+  manuscript supersedes the extended resource discussion above.
+
+### Local annotation adapter
+
+The preparation and labeled-analysis scripts implement a future study.
+An offline 300-frame FFmpeg test pattern and generated XML verified one
+conversion, an interval at frames [40,200), and reachability on two mock
+decision grids. Unit tests cover discontinuous labels, a frame-count mismatch,
+a zero budget, grouped calculations on fixtures and an order mismatch.
+No CAVIAR performance, detector inference, or real-video confidence interval
+is supported by these checks. The source catalog is the University of
+Edinburgh CAVIAR project linked in the benchmark guide.
+
+### Continuous denominator experiment (16 December 2026)
+
+- **Prototype.** Only the study harness replaces the low-mean fallback
+  with motion divided by max(mean, 0.001). The pinned product is unchanged.
+  The test followed the earlier onset sweep. No literature priority is claimed.
+- **Measured on synthetic inputs.** [Study code](benchmarks/robustness.mjs)
+  and [results](benchmarks/robustness-results.json) cover 8400 quiet and
+  3200 perturbation or negative trials with both filters per trial.
+  The 2% / 12 s quiet cell yielded 72 versus 240 hits at 2202 versus
+  2412 selections. Negative controls yielded 3843 versus 4003 selections.
+  The independent test derives quiet hits and total delays from the grid.
+- **Scope.** The four panels in figures/robustness.pdf use the stored
+  JSON via figures/robustness.py. The matched counts apply separately to
+  each filter's offline comparators. There was no labeled video evaluation.

@@ -1,4 +1,5 @@
 """Paired analysis of recorded selections and background indexing eligibility."""
+import argparse
 import json
 from pathlib import Path
 
@@ -35,17 +36,44 @@ def analyze(clip, interval, previous_end):
     return counts
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--corrected', nargs=2, type=Path, metavar=('THREE', 'TEN'))
+parser.add_argument('--reverse', nargs=2, type=Path, metavar=('THREE', 'TEN'))
+args = parser.parse_args()
+if args.reverse and not args.corrected:
+    parser.error('--reverse requires --corrected')
+paths = args.corrected or [ROOT / 'video-results.json', ROOT / 'video-results-10s.json']
+
+
+def decisions(data):
+    keys = ('t', 'face', 'pose', 'motion', 'gate', 'forced', 'selected', 'reason', 'score')
+    return {c['sha256']: [tuple(r[k] for k in keys) for r in c['rows']] for c in data['clips']}
+
+
 results = {}
-for seconds, filename in [(3, 'video-results.json'), (10, 'video-results-10s.json')]:
-    data = json.loads((ROOT / filename).read_text())
-    assert 'clock_reset_before_filter' not in data, 'Expected original 4582bde traces'
+for idx, (seconds, path) in enumerate(zip((3, 10), paths)):
+    data = json.loads(path.read_text())
     assert data['source_revision'] == REVISION
+    if args.corrected:
+        assert data['clock_reset_before_filter'] and data['pose_per_clip']
+        assert data['interval_s'] == seconds
+        if args.reverse:
+            reverse = json.loads(args.reverse[idx].read_text())
+            for field in ('source_revision', 'clock_reset_before_filter', 'pose_per_clip',
+                          'interval_s', 'browser', 'model_config'):
+                assert data[field] == reverse[field]
+            assert list(decisions(data)) == list(reversed(decisions(reverse)))
+            assert decisions(data) == decisions(reverse), 'Clip order changed decisions'
+    else:
+        assert 'clock_reset_before_filter' not in data, 'Expected original 4582bde traces'
     clips = {}
     previous_end = 0
     for clip in data['clips']:
         clips[clip['sha256']] = analyze(clip, seconds, previous_end)
-        previous_end = clip['rows'][-1]['t']
-    assert len(clips) == len(data['clips']) == 14
+        previous_end = 0 if args.corrected else clip['rows'][-1]['t']
+    assert clips and len(clips) == len(data['clips'])
+    if not args.corrected:
+        assert len(clips) == 14
     totals = {k: sum(c[k] for c in clips.values()) for k in next(iter(clips.values()))}
     represented = {k: sum(c[k] > 0 for c in clips.values()) for k in totals}
     results[seconds] = dict(totals=totals, clips_with_nonzero_count=represented, clips=clips)

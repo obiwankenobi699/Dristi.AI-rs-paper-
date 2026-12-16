@@ -1,25 +1,5 @@
-\section{Persistence and Supporting Workflows}
+\subsection{Operational Boundaries}
 \label{sec:operations}
-\subsection{Alert Storage and Delivery}
-The single-stream caller writes notable decisions to SQLite and attempts email, Telegram, and WhatsApp requests for dangerous events. These channels are independent; success in one cannot establish receipt through another. Figure~\ref{fig:alerts} separates persistence and provider requests. Multi-camera calls catch failures without the same operator feedback as the single-stream path. Duplicate-description suppression compares generated text before downstream handling; it does not provide retry idempotency.
-
-\input{figures/alerts}
-
-SQLite uses write-ahead logging and stores clips, alerts, chat sessions, and messages. Connection initialization can prune alerts and unpinned sessions older than \SI{30}{\day}, subject to a stored last-pruned time. This mechanism does not govern the count-limited image index or guarantee that a clip's media remains available. The different lifetimes can leave an alert without a searchable image.
-
-\subsection{Auxiliary Paths and Access Boundary}
-Table~\ref{tab:auxiliary} summarizes supporting workflows that have different evidence and failure boundaries from live frame selection.
-
-\begin{table}[!t]
-\caption{Supporting Workflows in the Audited Revision}
-\label{tab:auxiliary}\centering\footnotesize
-\begin{tabular}{L{1.6cm}L{5.5cm}}
-\toprule Path & Implemented behavior and boundary\\\midrule
-Chat and summary & Format supplied events or key moments for remote text models; do not rescan video.\\
-Upload page & Seek local file every \SI{3}{\second} and analyze captured images; object URL is not durable media upload.\\
-Mobile app & Prototype camera, placeholder authentication, demo notifications, and mock event fallback.\\
-Health route & Probe services and configuration with a heuristic score; not measured uptime.\\\bottomrule
-\end{tabular}
-\end{table}
+The live action requests a structured description of a selected JPEG. A danger flag can trigger independent notification requests. A selected image gives no evidence of delivery or operator response. Alert records and indexed images also have separate retention rules, so an alert may outlive its searchable image.
 
 The audited Supabase middleware checks the root and selected protected prefixes, while inspected API handlers do not establish uniform authorization for every camera and image route. Deployment requires a consistent route-level policy and an access test. This gap remains in the pinned revision.

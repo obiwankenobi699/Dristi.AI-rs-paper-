@@ -15,13 +15,13 @@ const { chromium } = await import(process.env.DRISHTI_PLAYWRIGHT_MODULE || 'play
 const pinned = execFileSync('git', ['-C', repo, 'rev-parse', revision], { encoding: 'utf8' }).trim()
 const source = execFileSync('git', ['-C', repo, 'show', `${pinned}:lib/frame-filter.ts`], { encoding: 'utf8' })
 const filterJs = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
-const mediaDir = join(repo, 'public/videos')
+const mediaDir = process.env.DRISHTI_MEDIA_DIR
+if (!mediaDir) throw new Error('Set DRISHTI_MEDIA_DIR to a directory of permissioned MP4 files')
 const clips = readdirSync(mediaDir).filter(name => name.endsWith('.mp4')).sort().slice(0, Number(process.env.DRISHTI_CLIP_LIMIT) || undefined)
 const interval = Number(process.env.DRISHTI_INTERVAL_S) || 3
 if (![3, 10].includes(interval)) throw new Error('DRISHTI_INTERVAL_S must be 3 or 10')
-for (const name of clips) {
-  execFileSync('git', ['-C', repo, 'diff', '--exit-code', pinned, '--', `public/videos/${name}`], { stdio: 'pipe' })
-}
+if (!clips.length) throw new Error('No MP4 files found')
+if (process.env.DRISHTI_REVERSE === '1') clips.reverse()
 const assets = new Map([
   ['/tf.js', requireFromRepo.resolve('@tensorflow/tfjs/dist/tf.min.js')],
   ['/blazeface.js', requireFromRepo.resolve('@tensorflow-models/blazeface/dist/blazeface.min.umd.js')],
@@ -41,7 +41,7 @@ const server = createServer((req, res) => {
     return
   }
   if (url.pathname.startsWith('/video/')) {
-    const name = basename(url.pathname)
+    const name = decodeURIComponent(basename(url.pathname))
     if (!clips.includes(name)) { res.writeHead(404).end(); return }
     const data = readFileSync(join(mediaDir, name))
     const range = req.headers.range?.match(/bytes=(\d+)-(\d*)/)
@@ -79,11 +79,6 @@ try {
     const { FrameFilter } = mod.exports
     await tf.ready()
     const face = await blazeface.load({ maxFaces: 1, scoreThreshold: 0.5 })
-    const pose = await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet, {
-      modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING,
-      enableSmoothing: true,
-      minPoseScore: 0.3,
-    })
     const seek = time => new Promise((resolve, reject) => {
       if (Math.abs(video.currentTime - time) < 0.001 && video.readyState >= 2) { resolve(); return }
       const timeout = setTimeout(() => reject(new Error(`seek timeout at ${time}`)), 15000)
@@ -92,45 +87,54 @@ try {
     })
     const output = []
     for (const name of clips) {
-      video.src = `/video/${name}`
+      video.src = `/video/${encodeURIComponent(name)}`
       await new Promise((resolve, reject) => {
         video.addEventListener('loadedmetadata', resolve, { once: true })
         video.addEventListener('error', () => reject(new Error(`decode ${name}`)), { once: true })
       })
-      const rows = []
-      // FrameFilter records Date.now() at construction for its warmup.
-      clock.now = epoch
-      const filter = new FrameFilter()
-      let previousPose = null, lastForced = epoch - 100000
-      const duration = video.duration
-      for (let t = 0; t < duration - 0.25; t += interval) {
-        await seek(t)
-        const modelStart = performance.now()
-        const faces = await face.estimateFaces(video, false)
-        const poses = await pose.estimatePoses(video)
-        const keypoints = poses[0]?.keypoints?.map(k => ({ x: k.x, y: k.y, score: k.score ?? 0, name: k.name })) ?? []
-        const modelMs = performance.now() - modelStart
-        ctx.clearRect(0, 0, 640, 360)
-        const w = video.videoWidth, h = video.videoHeight, scale = Math.min(640 / w, 360 / h)
-        ctx.drawImage(video, (640 - w * scale) / 2, (360 - h * scale) / 2, w * scale, h * scale)
-        clock.now = epoch + t * 1000
-        const forced = clock.now - lastForced > (interval === 3 ? 30000 : 60000)
-        if (forced) lastForced = clock.now
-        const start = performance.now()
-        const result = filter.evaluate(canvas, {
-          poseKeypoints: keypoints, prevPoseKeypoints: previousPose,
-          faceDetected: faces.length > 0, faceConfidence: faces[0]?.probability,
-          transcript: '', frameHeight: canvas.height,
-        })
-        const filterMs = performance.now() - start
-        rows.push({ t, face: faces.length > 0, pose: keypoints.length > 0, gate: result.send,
-          forced, selected: result.send || forced, reason: result.reason, score: result.score,
-          modelMs: Math.round(modelMs * 1000) / 1000, filterMs: Math.round(filterMs * 1000) / 1000 })
-        previousPose = keypoints
+      const pose = await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet, {
+        modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING,
+        enableSmoothing: true,
+        minPoseScore: 0.3,
+      })
+      try {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        const rows = []
+        // FrameFilter records Date.now() at construction for its warmup.
+        clock.now = epoch
+        const filter = new FrameFilter()
+        let previousPose = null, lastForced = epoch - 100000
+        const duration = video.duration
+        for (let t = 0; t < duration - 0.25; t += interval) {
+          await seek(t)
+          const modelStart = performance.now()
+          const faces = await face.estimateFaces(video, false)
+          const poses = await pose.estimatePoses(video)
+          const keypoints = poses[0]?.keypoints?.map(k => ({ x: k.x, y: k.y, score: k.score ?? 0, name: k.name })) ?? []
+          const modelMs = performance.now() - modelStart
+          ctx.clearRect(0, 0, 640, 360)
+          const w = video.videoWidth, h = video.videoHeight, scale = Math.min(640 / w, 360 / h)
+          ctx.drawImage(video, (640 - w * scale) / 2, (360 - h * scale) / 2, w * scale, h * scale)
+          clock.now = epoch + t * 1000
+          const forced = clock.now - lastForced > (interval === 3 ? 30000 : 60000)
+          if (forced) lastForced = clock.now
+          const start = performance.now()
+          const result = filter.evaluate(canvas, {
+            poseKeypoints: keypoints, prevPoseKeypoints: previousPose,
+            faceDetected: faces.length > 0, faceConfidence: faces[0]?.probability,
+            transcript: '', frameHeight: canvas.height,
+          })
+          const filterMs = performance.now() - start
+          rows.push({ t, face: faces.length > 0, pose: keypoints.length > 0, motion: result.debug.motionLevel, gate: result.send,
+            forced, selected: result.send || forced, reason: result.reason, score: result.score,
+            modelMs: Math.round(modelMs * 1000) / 1000, filterMs: Math.round(filterMs * 1000) / 1000 })
+          previousPose = keypoints
+        }
+        output.push({ name, duration, rows })
+      } finally {
+        pose.dispose()
       }
-      output.push({ name, duration, rows })
     }
-    pose.dispose()
     return output
   }, { clips, filterJs, interval })
   const summarized = results.map(({ name, duration, rows }) => ({
@@ -145,10 +149,10 @@ try {
     reasons: rows.reduce((a, r) => (a[r.reason] = (a[r.reason] ?? 0) + 1, a), {}),
     rows,
   }))
-  const result = { source_revision: pinned, clock_reset_before_filter: true, mode: `synchronized sampled-frame component replay, ${interval} s per clip, 640x360 canvas, no remote model`,
+  const result = { source_revision: pinned, clock_reset_before_filter: true, pose_per_clip: true, interval_s: interval, mode: `synchronized sampled-frame component replay, ${interval} s per clip, 640x360 canvas, no remote model`,
     browser: browser.version(), model_config: 'BlazeFace maxFaces=1 scoreThreshold=0.5; MoveNet SINGLEPOSE_LIGHTNING smoothing=true minPoseScore=0.3', clips: summarized }
   const { writeFileSync } = await import('node:fs')
-  writeFileSync(output, JSON.stringify(result, null, 2) + '\n')
+  writeFileSync(output, JSON.stringify(result, null, 2) + '\n', { flag: 'wx' })
   process.stdout.write(JSON.stringify(summarized.map(({ name, opportunities, gate_accepted, forced, selected }) => ({ name, opportunities, gate_accepted, forced, selected })), null, 2) + '\n')
 } finally {
   if (browser) await browser.close()

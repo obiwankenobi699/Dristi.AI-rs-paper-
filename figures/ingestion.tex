@@ -1,17 +1,24 @@
 \begin{figure}[!t]\centering
-\begin{tikzpicture}[x=1cm,y=1cm]
-\node[box,text width=6.5cm] (in) at (0,0) {Image: decode, embed, prepare thumbnail + hash};
-\node[decision,text width=3cm] (dup) at (-.7,-1.3) {Not forced and\\SSIM $>0.95$?};
-\node[box,text width=1.2cm] (skip) at (2.6,-1.3) {Return skipped};
-\node[box,text width=3cm] (write) at (-.7,-2.7) {Write thumbnail; upsert vector};
-\node[decision,text width=2.6cm] (ok) at (-.7,-4.0) {Write succeeds?};
-\node[box,text width=1.5cm] (fail) at (2.5,-4.0) {Remove thumbnail;\\return error};
-\node[box,text width=3cm] (ref) at (-.7,-5.4) {Update camera reference};
-\node[box,text width=3cm] (out) at (-.7,-6.6) {Release lock; prune; return stored};
-\draw[flow](in.south)-|(dup.north);\draw[flow](dup)--node[lab,above]{yes}(skip);
-\draw[flow](dup)--node[lab,left]{no}(write);\draw[flow](write)--(ok);
-\draw[flow](ok)--node[lab,above]{no}(fail);\draw[flow](ok)--node[lab,left]{yes}(ref);\draw[flow](ref)--(out);
-\node[draw=linkblue,dashed,fit=(dup)(write)(ok)(ref),inner sep=4.5mm,label={[font=\scriptsize,rotate=90,label distance=1.5mm]left:Per-camera lock}] {};
+\begin{tikzpicture}[x=1cm,y=1cm,
+  step/.style={box,text width=3.6cm,minimum height=9mm},
+  exitbox/.style={box,text width=2cm,minimum height=9mm}]
+\node[step] (in) at (0,0) {Embed image and prepare\\thumbnail and hash};
+\node[step] (dup) at (0,-1.8) {Ordinary request and\\SSIM $>0.95$?};
+\node[exitbox] (skip) at (4.15,-1.8) {Skip duplicate};
+\node[step] (write) at (0,-3.3) {Write thumbnail and\\upsert vector};
+\node[step] (ok) at (0,-4.8) {Both writes successful?};
+\node[exitbox] (fail) at (4.15,-4.8) {Attempt cleanup\\and return error};
+\node[step] (ref) at (0,-6.3) {Update camera reference};
+\node[step] (out) at (0,-8) {Prune index and return};
+\draw[flow] (in.south) -- (dup.north);
+\draw[flow] (dup.east) -- node[lab,above]{yes} (skip.west);
+\draw[flow] (dup.south) -- node[lab,left]{no} (write.north);
+\draw[flow] (write.south) -- (ok.north);
+\draw[flow] (ok.east) -- node[lab,above]{no} (fail.west);
+\draw[flow] (ok.south) -- node[lab,left]{yes} (ref.north);
+\draw[flow] (ref.south) -- (out.north);
+\node[draw=linkblue,dashed,fit=(dup)(skip)(write)(ok)(fail)(ref),inner sep=5pt] (lock) {};
+\node[lab,above left] at (lock.north east) {Per-camera lock};
 \end{tikzpicture}
-\caption{Ingestion holds a per-camera lock across duplicate checking and storage update, with cleanup on write failure.}
+\caption{The ingestion service computes the embedding before checking for duplicates. The lock covers the decision and the writes. Cleanup after a write failure targets the thumbnail.}
 \label{fig:ingestion}\end{figure}

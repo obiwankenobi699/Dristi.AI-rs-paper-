@@ -1,49 +1,17 @@
 \section{Introduction}
 \label{sec:intro}
-Video surveillance produces a continuing stream of images, whereas an operator needs a much smaller set of observations that can be interpreted, reviewed, and retrieved. A surveillance application must therefore decide when to inspect a frame, what evidence to retain, and how to expose uncertainty when a service is unavailable. These decisions interact. A frame discarded before interpretation cannot produce an alert through that path; a frame omitted from the index cannot later be retrieved by similarity search. Increasing selectivity can reduce work while also reducing the evidence available to downstream stages. Video anomaly detection is an active research area spanning several task definitions~\cite{vadsurvey}, and the volume of footage makes privacy and retention a design requirement~\cite{dpdp}.
+A person reviewing camera footage can search only the images that entered the index. In DRISHTI AI, a filter that decides whether to request a remote description also controls which frames can reach the periodic indexing path. A decision made to reduce requests can therefore affect a later search, even when the camera captured the relevant scene.
 
-DRISHTI AI combines these functions in a browser-based surveillance interface and a Python retrieval service. The source repositories retain the name Nazar AI; the manuscript uses DRISHTI AI consistently for the system. The reviewed implementation is pinned to web/backend revision \texttt{c508ad9} and mobile revision \texttt{1d5448b}. It includes webcam and configured digital video recorder (DVR) inputs, local face and pose estimates, a heuristic frame filter, remote event interpretation, alert records, provider notifications, and text- or image-based search. The separate mobile application explores capture and notifications but includes demonstration and fallback behavior.
+Consider a camera facing a quiet corridor. After a short pause, a small movement may stand out against the recent background. After a longer pause, the same movement might seem even more distinctive. The implementation we studied can produce the opposite outcome. Its score switches from comparison with the recent mean to comparison with a fixed threshold when the mean is sufficiently small. We test where this switch changes the selected frames.
 
-We ask two questions. \emph{How does replay initialization affect frame selection, and which background indexing candidates does live selection exclude on a fixed trace?} We isolate the second effect by holding the sampled frames, pose estimates, and indexing schedule fixed while changing only the requirement for live selection.
+We ask three questions. \emph{RQ1.} For a fixed number of selected frames per run, how often does each sampler cover a programmed change? \emph{RQ2.} How many additional changes could an independent periodic indexing rule cover, and how many candidates would it add? \emph{RQ3.} How do clock initialization, sampling interval and supplied pose hints affect the results?
 
-Our contributions are:
-\begin{itemize}
-\item A source audit tracing how one browser decision controls two downstream paths, remote interpretation and background indexing.
-\item A controlled test of clock initialization in a stateful frame filter, alongside an audit of startup and periodic checks in archived video traces.
-\item A paired comparison of indexing policies across two sampling intervals and four counter offsets. The comparison can be reproduced from the recorded decisions without access to private footage.
-\end{itemize}
+We contribute a reproducible sweep of onset times using the implemented filter, a derivation of the sensitive motion range and a test of a continuous denominator against nuisance changes, and a paired test of replay initialization. A separate audit of previously recorded video decisions illustrates why state must be isolated before drawing conclusions from footage. The study concerns temporal selection. It makes no inference about the meaning of a selected image.
 
-\section{Study Scope}\label{sec:objectives}
-
-The study measures component behavior, not event accuracy or operator benefit. A generated event is a model decision rather than ground truth; a notification request is not receipt. The separate mobile application remains a prototype. Section~\ref{sec:literature} reviews prior methods, Section~\ref{sec:method} defines the audit boundary, Sections~\ref{sec:live}--\ref{sec:operations} trace the pipelines, and Section~\ref{sec:results} reports executed results and analytical bounds.
-
-\section{Literature Review}
+\section{Related Work}
 \label{sec:literature}
-\subsection{Cascades and Retrieval}
-NoScope learns fixed-camera cascades for binary object queries~\cite{noscope}; BlazeIt accelerates aggregate and limit queries~\cite{blazeit}. Focus indexes approximate object predictions for later verification~\cite{focus}, while Reducto adapts camera-side frame filtering to query accuracy targets~\cite{reducto}. These systems demonstrate that selection must be judged against a specified quality target. DRISHTI AI instead feeds a fixed motion/pose heuristic into free-text event interpretation and a shared image index; its event and retrieval objectives must both be tested.
+NoScope uses specialized cascades for object queries on fixed cameras~\cite{noscope}. BlazeIt targets aggregate and limit queries~\cite{blazeit}. Reducto adapts camera-side filtering to query accuracy targets~\cite{reducto}. Our comparison fixes the number of observations selected in each run and asks whether any selection falls inside a known time interval. That criterion isolates the scheduling decision from the accuracy of a downstream classifier.
 
-BlazeFace and MoveNet provide face and body hints~\cite{blazeface,movenet}. CLIP aligns image and text representations~\cite{clip}; Jina CLIP v2 supplies the audited image/query encoder~\cite{jinaclip}, whereas CLIP4Clip studies clip-level video--text retrieval~\cite{clip4clip}. The image index's cosine score cannot recover a scene excluded before embedding. Structural similarity (SSIM) supports duplicate comparison~\cite{ssim}, and Qdrant provides the vector/payload search layer~\cite{qdrant}; neither establishes end-to-end incident retrieval.
+Focus indexes approximate predictions for later verification~\cite{focus}. CLIP aligns image and text representations~\cite{clip}, while CLIP4Clip addresses video--text retrieval~\cite{clip4clip}. In a sampled image index, evidence can disappear before similarity ranking begins. We therefore count periodic candidates separately from query results.
 
-\subsection{Video--Language Analysis}
-LAVAD combines frame descriptions, language-model anomaly scoring, and video--text refinement to use temporal context~\cite{lavad}. Video-ChatGPT adapts visual encoding for video dialogue~\cite{videochatgpt}. DRISHTI AI's remote action instead classifies selected still frames. These tasks differ in temporal evidence, output schema, and alert timing, so published video-model results are comparison context rather than system scores.
-
-\subsection{Datasets and Transport}
-UCF-Crime documents 1900 untrimmed surveillance videos, 128 hours, and 13 anomaly categories~\cite{sultani}; UR Fall and Le2i address fall and daily-activity cases~\cite{urfall,le2i}. None supplies labels for the bundled clips used here. WebRTC defines browser real-time communication~\cite{webrtc}, WHEP specifies an HTTP egress handshake~\cite{whep}, and MediaMTX documents its WebRTC transport~\cite{mediamtx}. These specifications do not verify DVR availability in this implementation.
-
-Table~\ref{tab:literature} isolates the remaining system question. \emph{Research gap:} prior work evaluates cascades, video reasoning, or retrieval under its own task and data; the joint effect of this implementation's sampling gate on interpreted events, searchable evidence, and resource demand requires a source-traceable measurement.
-
-\begin{table}[!t]
-\caption{Literature Tasks and Remaining System Questions}
-\label{tab:literature}\centering\footnotesize
-\begin{tabular}{L{1.5cm}L{2cm}L{3.6cm}}
-\toprule Work & Task & Not Established for This System\\\midrule
-NoScope & Binary object queries & Free-text incidents and delivery\\
-BlazeIt & Aggregate/limit queries & Online event sensitivity\\
-Focus & Object-frame retrieval & Open-vocabulary event coverage\\
-Reducto & Adaptive frame filtering & Joint surveillance/retrieval objective\\
-LAVAD & Video anomaly scoring & Coverage of the sampled-frame gate\\
-Video-ChatGPT & Video dialogue & Structured alerts and evidence\\
-CLIP4Clip & Video--text retrieval & Quality of this image index\\
-UR Fall; Le2i & Falls and daily activity & Multi-class incidents and API resources\\\bottomrule
-\end{tabular}
-\end{table}
+Temporal context also matters for event interpretation. LAVAD combines frame descriptions with language-based anomaly scoring and video--text refinement~\cite{lavad}. DRISHTI AI submits a selected still image with optional hints. The baselines here operate on the same observation grid as that selector. They do not reproduce the training or downstream tasks of these systems.

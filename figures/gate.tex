@@ -1,26 +1,25 @@
 \begin{figure}[!t]\centering
-\begin{tikzpicture}[x=1cm,y=1cm]
-\node[box,text width=6.4cm] (start) at (0,0) {Scheduled observation + latest hints};
-\node[decision,text width=2.5cm] (warm) at (-.8,-1.1) {Warmup\,$\geq\SI{1.5}{\second}$?};
-\node[decision,text width=2.5cm] (motion) at (-.8,-2.5) {Motion\,$\geq0.02$?};
-\node[decision,text width=2.5cm] (score) at (-.8,-3.9) {Score\,$\geq22$?};
-\node[decision,text width=2.7cm] (cool) at (-.8,-5.5) {Cooldown\,$\geq\SI{6}{\second}$\\or low-body / keyword\\or score\,$\geq85$?};
-\node[box,text width=1.15cm] (reject) at (2.65,-3.9) {Filter rejects};
-\node[decision,text width=1.5cm] (forced) at (2.5,-6.1) {Forced check due?};
-\node[box,text width=2.5cm] (capture) at (-.8,-7.5) {Attempt capture\\and interpretation};
-\node[box,text width=1.3cm] (skip) at (2.5,-8.0) {Skip request};
-\draw[flow](start.south)-|(warm.north);
-\draw[flow](warm)--node[lab,left]{yes}(motion);
-\draw[flow](motion)--node[lab,left]{yes}(score);
-\draw[flow](score)--node[lab,left]{yes}(cool);
-\draw[flow](cool)--node[lab,left]{yes}(capture);
-\draw[flow](warm.east)-|node[lab,pos=.25,above]{no}(reject.north);
-\draw[flow](motion.east)-|node[lab,pos=.25,above]{no}(reject.north);
-\draw[flow](score)--node[lab,above]{no}(reject);
-\draw[flow](cool.east)--++(.25,0)|-node[lab,pos=.3,right]{no}(reject.south);
-\draw[flow](reject)--(forced);
-\draw[flow](forced.west)--++(-.2,0)|-node[lab,pos=.7,above]{yes}(capture.east);
-\draw[flow](forced)--node[lab,right]{no}(skip);
+\begin{tikzpicture}[x=1cm,y=1cm,
+  test/.style={box,text width=3.45cm,minimum height=9mm},
+  branch/.style={box,text width=2.35cm,minimum height=9mm}]
+\node[test] (warm) at (0,0) {Warmup complete?};
+\node[test] (motion) at (0,-1.5) {Changed fraction $\geq 0.02$?};
+\node[test] (score) at (0,-3) {Score $\geq 22$?};
+\node[test] (cool) at (0,-4.5) {Cooldown complete\\or bypass condition met?};
+\node[branch] (forced) at (4.55,-3) {Forced check due?};
+\node[branch] (skip) at (4.55,-1.5) {Skip};
+\node[test] (capture) at (0,-6) {Attempt capture};
+\foreach \a/\b in {warm/motion,motion/score,score/cool,cool/capture}
+  \draw[flow] (\a.south) -- node[lab,left]{yes} (\b.north);
+\coordinate (junction) at (2.8,0);
+\draw[draw=linkblue,line width=.6pt] (2.8,0) -- (2.8,-4.5);
+\foreach \a in {warm,motion,score,cool}{
+  \draw[flow] (\a.east) -- node[lab,above]{no} (junction |- \a.east);
+  \fill[linkblue] (junction |- \a.east) circle (1pt);
+}
+\draw[flow] (2.8,-3) -- (forced.west);
+\draw[flow] (forced.north) -- node[lab,right]{no} (skip.south);
+\draw[flow] (forced.south) |- node[lab,pos=.25,right]{yes} (capture.east);
 \end{tikzpicture}
-\caption{Ordered gate decisions and the independent forced-check route to capture.}
+\caption{Selection for a scheduled observation with a valid canvas. A forced check can admit a frame after any failed test. The caller computes the forced flag independently, including when the filter accepts.}
 \label{fig:gate}\end{figure}

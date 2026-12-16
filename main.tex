@@ -16,7 +16,7 @@
 \usepackage[hyphens]{url}
 \definecolor{linkblue}{HTML}{234E70}
 \usepackage[unicode,colorlinks=true,allcolors=linkblue,bookmarksnumbered]{hyperref}
-\hypersetup{pdftitle={DRISHTI AI: How Live Frame Selection Limits Background Indexing in Camera Monitoring},pdfauthor={Mukul Mishra, Yuvraj Sharma, Rajesh Kumar, Gaganjot Kaur},pdfkeywords={video surveillance, frame selection, image-text retrieval, background indexing, system architecture}}
+\hypersetup{pdftitle={DRISHTI AI: How Motion History Affects Frame Selection and Background Indexing},pdfauthor={Mukul Mishra, Yuvraj Sharma, Rajesh Kumar, Gaganjot Kaur},pdfkeywords={video surveillance, frame selection, image-text retrieval, background indexing, system architecture}}
 \urlstyle{same}
 \raggedbottom
 \clubpenalty=10000
@@ -31,7 +31,7 @@
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \tikzset{box/.style={draw=linkblue,fill=linkblue!4,rounded corners=1pt,align=center,font=\fontsize{8}{9}\selectfont,inner sep=4pt,minimum height=8mm,line width=.6pt},flow/.style={-{Latex[length=1.8mm]},line width=.6pt,draw=linkblue},decision/.style={diamond,draw=linkblue,fill=orange!7,aspect=2.4,align=center,font=\fontsize{8}{9}\selectfont,inner sep=1pt,line width=.6pt},lab/.style={font=\fontsize{7}{8}\selectfont,fill=white,inner sep=1pt}}
 \begin{document}
-\title{DRISHTI AI: How Live Frame Selection Limits Background Indexing in Camera Monitoring}
+\title{DRISHTI AI: How Motion History Affects Frame Selection and Background Indexing}
 \author{\begin{tabular}{@{}c@{\hspace{1.2cm}}c@{}}
 \begin{tabular}{c}Mukul Mishra\\Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\mukulmishra795@gmail.com\end{tabular}
 & \begin{tabular}{c}Yuvraj Sharma\\Dept. of Computer Science \& Engineering\\Raj Kumar Goel Institute of Technology\\Ghaziabad, Uttar Pradesh, India\\codewyuu@gmail.com\end{tabular}
@@ -41,10 +41,10 @@
 \end{tabular}}
 \maketitle
 \begin{abstract}
-DRISHTI AI uses one browser decision to select frames for remote interpretation and to limit background indexing. We examine how replay initialization affects evaluation of this shared decision. In two archived replays of 14 clips, a simulated clock reset after filter construction extended the filter's warmup across all observations in nine clips at each sampling interval. We isolated this effect in 18 paired synthetic trials using the original filter. With alternating images and low-body pose hints, delayed initialization reduced 11 acceptances to zero in the longest offset condition. With alternating images alone, an intermediate offset increased one acceptance to six at ten-second sampling. Resetting the clock before construction restored consistent counts across offsets. We also compared background indexing rules on the archived traces. Of 25 periodic candidates with pose keypoints at three-second sampling, nine passed live selection. At ten-second sampling, two of seven passed. These counts describe the affected traces. They cannot estimate normal camera behavior, event accuracy, or retrieval quality. The results show why evaluations of stateful frame selection should test initialization independently of downstream indexing.
+A frame selector can respond differently to the same change depending on how long the camera has been still. We examined this effect in DRISHTI AI, a camera monitoring prototype that uses one selection decision for remote interpretation and background indexing. We ran its frame filter on synthetic five-minute sequences with a 12-second change starting at each of 289 whole-second positions. At ten-second sampling with neutral pose hints, the system selected at least one observation during 49, 217, and 289 changes when 1\%, 2\%, and 4\% of pixels changed, respectively. Uniform sampling at the same per-run frame counts covered 60, 68, and 78. An offline sampler ranking observations by motion covered all positions in this design, where motion occurred only inside the target interval. At 2\%, all 72 misses followed at least three minutes of stillness. We identified a discontinuity in the motion score and tested a continuous denominator in a second synthetic sweep. At 2\% change after prolonged stillness, coverage increased from 72 to 240 of 240 starts while total selections rose from 2202 to 2412. The variant also selected 160 additional frames across 400 nuisance-only runs. The experiments measure temporal coverage on controlled inputs. Event recognition and retrieval relevance remain unmeasured.
 \end{abstract}
 \begin{IEEEkeywords}
-video surveillance, frame selection, background indexing, multimodal retrieval, system architecture
+video monitoring, frame selection, temporal sampling, background indexing, reproducibility
 \end{IEEEkeywords}
 \input{sections/01-introduction}
 \input{sections/02-architecture}

@@ -30,7 +30,9 @@ class SimulatedDate extends Date {
   static now() { return clock.now }
 }
 const module = { exports: {} }
-vm.runInNewContext(js, { module, exports: module.exports, Date: SimulatedDate })
+// Bind the VM's own Math locally for the large pixel sweep to avoid per-pixel global lookups.
+const program = ['--pulses','--study'].includes(process.argv[4]) ? `{ const Math = globalThis.Math; ${js} }` : js
+vm.runInNewContext(program, { module, exports: module.exports, Date: SimulatedDate })
 const { FrameFilter } = module.exports
 
 const width = 160
@@ -93,27 +95,136 @@ if (process.argv[4] === '--clock-test') {
   process.exit(0)
 }
 
-const outcomes = names.map(name => runScenario(name))
-assert.equal(outcomes[0].sent, 0)
-assert.equal(outcomes[1].sent, 1)
-assert.equal(outcomes[2].sent, 119)
-const timings = names.map(name => {
-  runScenario(name)
-  const samples = []
-  for (let repeat = 0; repeat < 20; repeat++) {
-    const start = performance.now()
-    runScenario(name)
-    samples.push(performance.now() - start)
+// Exhaust every whole-second onset in a five-minute synthetic observation window.
+// The label marks a programmed pixel change, never an inferred incident.
+function pulse(interval, percent, low, onset) {
+  clock.now = epochMs
+  const filter = new FrameFilter()
+  const pixels = new Uint8ClampedArray(width * height * 4)
+  const canvas = { width, height, getContext: () => ({ getImageData: () => ({ data: pixels.slice() }) }) }
+  const upright = pose.map(k => ({ ...k, y: 30 }))
+  let previous = null, lastForced = -Infinity
+  const rows = []
+  for (let t = 0; t < 300; t += interval) {
+    const active = t >= onset && t < onset + 12
+    if (active) {
+      for (let i = 0; i < pixels.length * percent / 100; i += 4) pixels[i] ^= 255
+    }
+    clock.now = epochMs + t * 1000
+    const current = active && low ? pose : upright
+    const result = filter.evaluate(canvas, {
+      poseKeypoints: current, prevPoseKeypoints: previous, faceDetected: true,
+      transcript: '', frameHeight: height,
+    })
+    previous = current
+    const forced = t - lastForced > (interval === 3 ? 30 : 60)
+    if (forced) lastForced = t
+    const motion = active && t > 0 ? percent : 0
+    assert.equal(result.debug.motionLevel, motion / 100)
+    rows.push({ t, active, motion, selected: forced || result.send })
   }
-  samples.sort((a, b) => a - b)
-  return { name, median_filter_ms_per_120: Math.round((samples[9] + samples[10]) * 500) / 1000 }
-})
+  return rows
+}
 
-console.log(JSON.stringify({
-  revision: revisionHash,
-  method: 'Deterministic synthetic frames; filter only; 120 opportunities at simulated 3 s intervals; 160x90 RGBA; 20 timed repetitions after warmup',
-  runtime: process.version,
-  cpu: cpus()[0].model,
-  outcomes,
-  timings,
-}, null, 2))
+// Fixed-seed Fisher-Yates sampling without replacement.
+function shuffle(rows, seed) {
+  const order = rows.slice()
+  for (let i = order.length - 1; i > 0; i--) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+    const j = Math.floor(seed / 2 ** 32 * (i + 1))
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
+  return order
+}
+
+function compare(interval, percent, low, after, runs) {
+  const misses = []
+  const methods = ['live', 'uniform', 'motion', 'random']
+  const totals = Object.fromEntries(methods.map(m => [m, { hits: 0, delaySum: 0 }]))
+  const phases = Array.from({ length: 4 }, () => ({
+    coupled: 0, independent: 0, coupledHits: 0, independentHits: 0,
+  }))
+  let budget = 0, opportunities = 0, reachable = 0
+  const count = (name, sample, k, onset) => {
+    assert.equal(sample.length, k)
+    assert.equal(new Set(sample).size, k)
+    const first = Math.min(...sample.filter(r => r.active).map(r => r.t))
+    if (Number.isFinite(first)) {
+      totals[name].hits++
+      totals[name].delaySum += first - onset
+    }
+  }
+  for (let onset = 0; onset <= 288; onset++) {
+    const rows = runs[onset].slice(after ? 1 : 0)
+    const live = rows.filter(r => r.selected)
+    const k = live.length
+    budget += k
+    opportunities += rows.length
+    reachable += Number(rows.some(r => r.active))
+    if (!live.some(r => r.active)) misses.push(onset)
+    count('live', live, k, onset)
+    count('uniform', live.map((_, i) => rows[Math.floor((i + 0.5) * rows.length / k)]), k, onset)
+    const ranked = rows.slice().sort((a, b) => b.motion - a.motion || a.t - b.t)
+    count('motion', ranked.slice(0, k), k, onset)
+    for (let seed = 1; seed <= 100; seed++) {
+      count('random', shuffle(rows, seed).slice(0, k), k, onset)
+    }
+    phases.forEach((p, i) => {
+      const independent = rows.filter(r => (r.t / interval) % 4 === i)
+      const coupled = independent.filter(r => r.selected)
+      p.independent += independent.length
+      p.coupled += coupled.length
+      p.independentHits += Number(independent.some(r => r.active))
+      p.coupledHits += Number(coupled.some(r => r.active))
+    })
+  }
+  return { interval, percent, low, after, opportunities, budget, reachable, totals, phases, misses }
+}
+
+if (process.argv[4] === '--study') {
+  const { study } = await import('./robustness.mjs')
+  const fallback = /this\.adaptiveMean > 0\.001\s*\? motionLevel \/ this\.adaptiveMean\s*: motionLevel \/ this\.cfg\.motionThreshold/g
+  assert.equal(program.match(fallback)?.length, 1)
+  const experimental = program.replace(fallback, 'motionLevel / Math.max(this.adaptiveMean, 0.001)')
+  const variant = { exports: {} }
+  vm.runInNewContext(experimental, { module: variant, exports: variant.exports, Date: SimulatedDate })
+  const results = study(FrameFilter, variant.exports.FrameFilter, clock, epochMs, shuffle)
+  console.log(JSON.stringify({ revision: revisionHash, synthetic: true, results }, null, 2))
+} else if (process.argv[4] === '--pulses') {
+  const results = []
+  for (const interval of [3, 10]) {
+    for (const percent of [1, 2, 4]) {
+      for (const low of [false, true]) {
+        const runs = Array.from({ length: 289 }, (_, onset) => pulse(interval, percent, low, onset))
+        for (const after of [false, true]) results.push(compare(interval, percent, low, after, runs))
+      }
+    }
+  }
+  console.log(JSON.stringify({ revision: revisionHash, synthetic: true, seconds: 300,
+    duration: 12, onsets: 289, randomSeeds: 100, results }, null, 2))
+} else {
+  const outcomes = names.map(name => runScenario(name))
+  assert.equal(outcomes[0].sent, 0)
+  assert.equal(outcomes[1].sent, 1)
+  assert.equal(outcomes[2].sent, 119)
+  const timings = names.map(name => {
+    runScenario(name)
+    const samples = []
+    for (let repeat = 0; repeat < 20; repeat++) {
+      const start = performance.now()
+      runScenario(name)
+      samples.push(performance.now() - start)
+    }
+    samples.sort((a, b) => a - b)
+    return { name, median_filter_ms_per_120: Math.round((samples[9] + samples[10]) * 500) / 1000 }
+  })
+
+  console.log(JSON.stringify({
+    revision: revisionHash,
+    method: 'Deterministic synthetic frames; filter only; 120 opportunities at simulated 3 s intervals; 160x90 RGBA; 20 timed repetitions after warmup',
+    runtime: process.version,
+    cpu: cpus()[0].model,
+    outcomes,
+    timings,
+  }, null, 2))
+}

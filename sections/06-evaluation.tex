@@ -1,202 +1,130 @@
-\section{Component Results and Resource Analysis}
+\section{Experimental Design}
 \label{sec:results}
-\subsection{Evaluation Layers}
-We distinguish executed component measurements from equations evaluated with assumed inputs. The video replay measures local selection on decoded clips, the synthetic-image request measures remote token usage, and regression tests check storage and cache contracts. No clip has independently annotated event boundaries, so gate selection is the outcome here rather than incident recall.
+\subsection{A Controlled Change at Every Start Time}
+We loaded the pinned TypeScript filter into an isolated JavaScript context with a simulated clock. Each run starts with a new filter, empty pose history, a black $160\times90$ image and a forced check due at time zero. The first observation is in filter warmup. The caller can still select it.
 
-\subsection{Reproducible Filter Test}
-The existing benchmark loads \texttt{lib/frame-filter.ts} directly from the pinned Git revision, transpiles it with the product repository's TypeScript dependency, and runs it in an isolated JavaScript context with a simulated clock. Each scenario contains 120 opportunities separated by \SI{3}{\second} of simulated time. Canvas input is represented by deterministic 160-by-90 RGBA arrays. The scenarios are an unchanged image, alternating black/white images with no pose, and alternating images with repeated low-body pose hints.
+We generated five minutes of scheduled observations on $[0,300)$ seconds. A target interval $[a,a+12)$ begins at each integer $a$ from 0 through 288 in separate runs. At each scheduled observation inside the target, we invert the red channel of the first 1\%, 2\%, or 4\% of pixels in row-major order. The image remains unchanged between these updates, including after the interval ends. The first frame has no predecessor. Every later in-window update changes the prescribed fraction of sampled pixels, which the harness checks against the filter's motion output.
 
-The pose is a supplied fixture rather than a MoveNet prediction. Exact assertions require the three acceptance counts in Table~\ref{tab:fixture}. The harness also times 20 repetitions after warmup on an Intel Core i5-12450H with Node.js v26.13.1. These timings measure the filter function on synthetic arrays; camera acquisition, BlazeFace, MoveNet, transport, and remote interpretation are outside the timed region.
+These levels straddle the filter's 2\% threshold. Twelve seconds spans four three-second opportunities and one or two ten-second opportunities. Every target contains at least one scheduled observation, so the sampler can miss a target even when the grid reaches it. The design excludes brief events that occur entirely between observations.
 
-\begin{table}[!b]
-\caption{Measured Filter Decisions On Deterministic Fixtures}
-\label{tab:fixture}\centering\footnotesize
-\setlength{\tabcolsep}{3pt}\begin{tabular}{L{2.4cm}rrr}
-\toprule Fixture & Accepted & Rejected & Median (ms)\\\midrule
-Unchanged image & 0 & 120 & 110.626\\
-Alternating; no pose & 1 & 119 & 110.494\\
-Alternating; low-body pose & 119 & 1 & 112.042\\\bottomrule
+For the neutral condition we supplied 17 fixed keypoints at height 30 of 90 pixels and a positive face flag. In the low-body condition the nose and both hips move to height 75 during the target. Both conditions supply keypoints at every opportunity, including outside the target. This tests how the filter uses hints and leaves detector accuracy outside the experiment. The two intervals, three motion levels, two pose conditions and 289 starts yield 3468 synthetic runs.
+
+\subsection{Matched Frame Counts}
+Let $k$ be the number of observations selected by DRISHTI AI in one run, including forced checks. Each comparator selects exactly $k$ distinct observations from the same $n$ opportunities. Uniform sampling takes the midpoint of each equal partition, using zero-based index $\lfloor(j+1/2)n/k\rfloor$ for $0\leq j<k$. Random sampling takes the first $k$ observations after a Fisher--Yates shuffle for each seed from 1 through 100. Motion ranking takes the $k$ largest changed fractions, breaking ties in favor of earlier times and assigning zero to the initial observation.
+
+These are retrospective comparisons. The comparators know the realized budget, and motion ranking sees the entire sequence. Equal counts control the number of candidate frames without equating compute time. To assess startup sensitivity, we also exclude time zero from the scoring grid and rematch the remaining count. The filter retains its history.
+
+\subsection{Outcomes}
+A hit requires at least one selected timestamp inside the target. We report hits out of 289 and, for random sampling, the mean number of hits across seeds. Delay is the difference between onset and the earliest selected timestamp in a covered interval. We report misses separately because conditioning on hits can favor a sampler that misses difficult cases.
+
+For indexing we replace the selection indicator with $C_i$ or $I_i$ and count both covered intervals and total candidates. We test all four possible first positions with stride four. The default first position is four. Neither policy changes the simulated remote decisions. We enumerate the full onset grid. The 289 positions are shifts of one input pattern and cannot establish uncertainty across independent camera recordings.
+
+\section{Results}
+\subsection{Coverage at Matched Frame Counts}
+Table~\ref{tab:pulses} reports the neutral-pose comparison. At 1\% motion the gate rejects every update. Forced checks cover 100 starts at three-second sampling and 49 at ten-second sampling. Uniform sampling covers 20 and 11 additional starts, respectively. At the two higher levels, the implemented selector covers more starts than uniform sampling on both grids.
+
+\begin{table}[!t]
+\caption{Synthetic Intervals Covered out of 289 with Neutral Pose Hints}
+\label{tab:pulses}\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{crrrrrr}
+\toprule
+Step & Change & Budget & Live & Uniform & Random & Motion\\\midrule
+3 s & 1\% & 2890 & 100 & 120 & 100.18 & 289\\
+    & 2\% & 3410 & 289 & 141 & 114.74 & 289\\
+    & 4\% & 3413 & 289 & 144 & 114.86 & 289\\\midrule
+10 s & 1\% & 1445 & 49 & 60 & 56.62 & 289\\
+     & 2\% & 1652 & 217 & 68 & 65.65 & 289\\
+     & 4\% & 1740 & 289 & 78 & 69.07 & 289\\\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{.97\columnwidth}\footnotesize
+Budget sums selected frames across 289 runs out of 28,900 opportunities at 3 s or 8670 at 10 s. Live includes forced checks. Random entries average 100 seeds. Motion uses offline ranking.
+\end{minipage}
+\end{table}
+
+Offline motion ranking covers every start because only the target produces positive changes. Even an interval beginning at zero contains another observation. This advantage is built into the stimulus. A background with camera shake or unrelated movement could assign the largest changes to other times.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{figures/coverage.pdf}
+\caption{DRISHTI AI selection across synthetic onset times. Each horizontal position represents one start time. Rows give the fraction of pixels changed per update with neutral hints. The 2\% row at ten seconds concentrates all misses after 180 seconds.}
+\label{fig:coverage}\end{figure}
+
+\subsection{Why the Same Change Can Be Missed Later}
+Figure~\ref{fig:coverage} reveals a boundary in the ten-second runs. At 2\% change, all 181 starts from 0 to 180 seconds were covered. Among the remaining 108 starts, 36 were covered and 72 were missed. This pattern follows from the strict comparison in (\ref{eq:relative}).
+
+Suppose the first changed observation follows $h-1$ zeros in the motion history, with $h\leq30$. Including that observation makes the mean $0.02/h$. For $h=19$, the mean exceeds 0.001 and the relative motion is 19. The motion score reaches its cap of 30. For $h=20$, the mean equals 0.001, so the filter divides by 0.02 instead. Relative motion becomes one and the score falls to 12, below the required 22. With a time-zero observation, the twentieth observation occurs at 190 seconds. Starts immediately after 180 seconds therefore encounter the fallback rule.
+
+A second 2\% update in the interval raises the mean to at least $0.04/30$, restoring the adaptive calculation. All 72 missed intervals contain only one opportunity and lack a forced check. At three-second spacing the second update is always available. Mean delay among the 289 covered intervals is 3.21 seconds at 2\% and 1.00 second at 4\%. At ten-second spacing the corresponding delays are 4.92 seconds for 217 hits and 4.51 seconds for 289 hits.
+
+\subsection{Pose and Startup Sensitivity}
+With supplied low-body hints the gate still cannot score the 1\% updates. At 2\% and ten-second spacing, coverage rises from 217 to 289 as total selections rise from 1652 to 1742. These hints can affect several score components, so the contrast measures their combined effect. At 4\%, both pose conditions already cover all starts.
+
+Excluding time zero reduces the 1\% hit counts to 99 and 48. At 2\% the neutral-pose counts remain 289 and 217. Thus repeated forced starts cannot account for the late misses. This check changes the population of eligible timestamps without reconstructing the gate state.
+
+\subsection{What Independent Indexing Adds}
+Table~\ref{tab:index} holds the live schedule fixed at 2\% motion. At three-second spacing with neutral hints, independent indexing adds 6232 candidate images for 136 additional covered intervals. At ten-second spacing it adds 1692 candidates for 30 additional intervals. With low-body hints the extra candidates add no covered intervals on either grid.
+
+\begin{table}[!t]\centering\footnotesize
+\caption{Periodic Indexing at 2\% Change, Starting at Position Four}
+\label{tab:index}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrr}
+\toprule
+& & \multicolumn{2}{c}{Candidates} & \multicolumn{2}{c}{Hits out of 289}\\
+Step & Hints & Coupled & Indep. & Coupled & Indep.\\\midrule
+3 s & Neutral & 993 & 7225 & 153 & 289\\
+    & Low body & 1129 & 7225 & 289 & 289\\
+10 s & Neutral & 331 & 2023 & 54 & 84\\
+     & Low body & 361 & 2023 & 84 & 84\\\bottomrule
 \end{tabular}
 \end{table}
 
-The medians time a complete 120-call filter run; per-opportunity equivalents are \SIrange{0.92}{0.93}{\milli\second}. The alternating pixels rapidly enter the adaptive baseline, while supplied low-body hints exercise the score and emergency cooldown. None of the fixtures contains labeled incidents or a remote classification. The source comment's approximately 90\% filtering expectation is workload-dependent. The forced wrapper lies outside this isolated filter test, so zero gate acceptances do not imply zero remote calls.
+The independent schedule checks every 12 or 40 seconds. With neutral hints, varying the first position from one to four yields 153--157 coupled hits against 289 independent hits at three-second spacing. At ten-second spacing the paired counts are 65/85, 75/93, 62/84 and 54/84. The longer indexing period leaves gaps even when live selection is removed. These counts precede duplicate rejection and exclude event ingestion.
 
 \subsection{Controlled Test of Replay Initialization}
-The original replay constructed each filter before rewinding the simulated clock. The filter records its construction time and rejects observations during its first \SI{1.5}{\second}. If the preceding clip ended at relative time $d$, the next clip stayed in warmup while $t-d<1.5$ (seconds). The corrected runner rewinds the clock before construction. This defect concerns the evaluation harness.
+The filter records the clock time at construction and rejects observations for the first \SI{1.5}{\second}. The original replay constructed the filter while the clock still showed the previous clip's end time. Rewinding afterward extended warmup into the next clip. The corrected runner rewinds first.
 
-We isolated the construction time in 18 paired trials using the pinned filter. For each fixture, we replayed 12 opportunities at each interval with the construction clock ahead by 0, 5, or 11 sampling intervals, then repeated with zero offset. We held pixels, hints, and evaluation timestamps fixed and disabled the external forced path.
+We tested three synthetic inputs at sampling intervals of 3 and 10 seconds. For each combination, we set the previous clock reading to 0, 5, or 11 intervals ahead of the first observation. Each of the 18 pairs compared the two reset orders over 12 observations with identical pixels, pose hints, and observation times. We disabled forced checks.
 
-\begin{table}[!t]
-\caption{Gate Acceptances per 12 Synthetic Observations}
-\label{tab:clock}\centering\footnotesize
-\begin{tabular}{llrrrc}
-\toprule & & \multicolumn{3}{c}{Offset (intervals)} & Reset first\\
-Fixture & Interval & 0 & 5 & 11 & All offsets\\\midrule
-Static & Both & 0 & 0 & 0 & 0\\
-Motion only & 3 s & 1 & 3 & 0 & 1\\
-Motion only & 10 s & 1 & 6 & 0 & 1\\
-Low-body pose & Both & 11 & 6 & 0 & 11\\\bottomrule
-\end{tabular}
-\end{table}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/initialization.pdf}
+\caption{Gate acceptances in paired synthetic trials. The low-body pose counts were identical at both sampling intervals. The static input yielded zero acceptances in every condition.}
+\label{fig:clock}
+\end{figure}
 
-Table~\ref{tab:clock} shows why a simple correction factor would fail. During warmup the filter adds zeros to its adaptive motion history. A longer warmup can therefore increase the relative motion score on later observations even as it blocks earlier ones. The motion-only result prompted this interpretation after inspection of the trials.
+At the five-interval offset, the clock error had opposite effects on the two moving inputs (Fig.~\ref{fig:clock}). With ten-second sampling, motion-only acceptances rose from one to six while low-body pose acceptances fell from eleven to six.
+
+Inspection of the trials revealed why. At that offset, the first six observations each add zero to the motion history. The next six each add one because every pixel changes. The running mean therefore reaches only 0.5 by the final observation. Relative motion stays at or above two, so the motion score alone contributes at least 24 points against a threshold of 22. The six-second cooldown admits all six observations at ten-second spacing but only every other one at three-second spacing. Resetting first leaves just one warmup zero. The first two motion scores then fall from 24 to 18, and only the first qualifies.
+
+\subsection{Testing a Continuous Denominator}
+For an isolated change of magnitude $m$ after 29 or more zero observations, the updated mean is $m/30$. The original fallback applies when $m/30\leq0.001$. Thus changes from 2\% through 3\% pass the motion gate but receive only 12 to 18 motion points, below the threshold of 22. Just above 3\%, the motion contribution jumps to 30. This identifies a specific range where a longer quiet history can suppress selection.
+
+We tested an experimental variant that divides motion by the larger of the running mean and 0.001. This keeps the denominator continuous at the switch. The motion gate, score cap, cooldown and forced checks remain intact. The variant runs only in the benchmark. We derived it after inspecting the first sweep, so the second experiment tests a mechanism identified on synthetic inputs.
+
+We used 60 observations ten seconds apart and a new $40\times100$ canvas with 1000 sampled pixels. We toggled the red channel of the specified fraction of sampled pixels during the target. For each of seven levels and five durations in Fig.~\ref{fig:robust}, we enumerated starts from 300 through 539 seconds in one-second steps. These 8400 runs test long quiet histories. The shorter targets can fall between observations.
+
+\begin{figure}[!t]\centering
+\includegraphics[width=\columnwidth]{figures/robustness.pdf}
+\caption{Synthetic comparison after prolonged stillness. A and C list original and modified hits in that order. B connects durations of 3, 6, 12, 24 and 60 seconds at each filter's realized budget. The first two original points share a budget. D gives paired differences by duration and motion.}
+\label{fig:robust}\end{figure}
+
+At 2\% motion over 12 seconds, the original covered 72 of 240 starts and the variant covered all 240. Total selections rose from 2202 to 2412. Of these, 2124 were outside the target under each policy. Periodic indexing candidates rose from 490 to 540. Conditional mean delay fell from 8.0 to 4.5 seconds, with different sets of hits. At 24 seconds both policies covered all starts, while mean delay fell from 13.25 to 4.5 seconds. At three seconds only 72 starts were reachable. The variant covered all 72, leaving 168 starts beyond the reach of either filter.
+
+To separate these results from budget effects, we also ran the three offline comparators at each filter's own count. At 2\% over 12 seconds, uniform sampling covered 40 and 45 starts at the original and modified budgets, respectively. One seeded random draw per run covered 38 and 42. Motion ranking covered all 240 at both budgets. The two online filters spend different numbers of frames, so their direct comparison includes the effect of extra selections.
+
+\subsection{Disturbances and Negative Controls}
+We generated 400 paired sequences per condition with independent pseudorandom draws of onset over the same 240 seconds. The target changed 2\% of sampled pixels for 12 seconds. Light and busy conditions added 0.1 and 0.5 percentage points of persistent background change per step. Shake and flash proxies replaced the update with a 50\% or 100\% pixel toggle, respectively, with probability 0.05 per step. These proxies test widespread pixel changes without simulating optical motion. Missing hints removed all keypoints. Noisy hints randomized vertical coordinates. Overlap added a simultaneous 3\% patch during the target.
+
+The variant gained 14.5 percentage points under the shake proxy and 18.0 under the flash proxy. Approximate 95\% intervals for the paired differences were 11.0--18.0 and 14.2--21.8 points, respectively. We used the mean paired hit difference plus or minus 1.96 sample standard errors across generated sequences. These intervals describe the simulation only. Motion ranking covered all 400 targets in both conditions, exceeding both online filters. Persistent background change and overlapping motion eliminated the observed advantage over the original filter.
+
+In 400 additional runs without a target, each observation independently had a 2\% chance of a 2\% nuisance change. Selections rose from 3843 to 4003, an extra 0.40 frames per run. The variant makes small changes after quiet periods more likely to reach interpretation regardless of their meaning. The test counts selected frames and cannot establish false alert rates.
 
 \subsection{Audit of Archived Video Replays}
-The original runs decoded 14 MP4 files present at the pinned revision, totaling \SI{720.209}{\second}. Their filenames suggest security scenarios, but no source, permission record, event-onset annotations, or independent labels accompany them. We therefore measured frame selection, not detection correctness. A headless Chromium runner seeks each clip at the start of each \SI{3}{\second} or \SI{10}{\second} opportunity, letterboxes it into the application's 640-by-360 canvas, and runs the pinned BlazeFace, MoveNet Lightning, and \texttt{FrameFilter}. It creates a new filter, clears the previous pose hint, and resets the forced timer for each clip. It reuses the detectors across clips without explicitly resetting MoveNet smoothing. Reconstruction from the original timestamps puts 150/246 and 53/80 observations in warmup, respectively, including every observation in nine clips per schedule. We retain these traces to audit the harness. We have not rerun the footage with the corrected clock. Each replay applies the corresponding strict forced-check threshold of \SI{30}{\second} or \SI{60}{\second}. The saved manifest records every clip hash, opportunity, gate decision, forced decision, and component timing.
+Earlier synchronized replays of 14 unlabeled clips used the incorrect reset order and reused a smoothed MoveNet detector across clips. The reconstructed warmup includes 150 of 246 observations at three-second sampling and 53 of 80 at ten-second sampling. At both intervals it spans nine entire clips. The extent of detector carryover is unknown.
 
-The production interface computes pose on an asynchronous render loop; this replay synchronizes it to sampled frames. It does not invoke the remote event model, notifications, or image index. Table~\ref{tab:video} reports the counts. At \SI{3}{\second} sampling, the gate accepts 36/246 opportunities (14.6\%); forced checks and gate decisions overlap on three opportunities, producing 57 selected frames. At \SI{10}{\second}, the gate accepts 16/80 (20.0\%); three overlaps produce 30 selected frames. The different rates reflect different samples and state transitions, not an accuracy comparison between modes. Median combined face-and-pose inference was \SI{140.65}{\milli\second} and \SI{126.65}{\milli\second}, respectively, on this browser/host; median filter times were \SI{0.70}{\milli\second} and \SI{0.65}{\milli\second}. These are component timings, not camera-to-alert latency.
+With periodic checks starting at position four, the archived live decisions admitted 9 of 25 and 2 of 7 pose-positive candidates. Across all four positions the retained fractions ranged from 4/25 to 9/25 and from 2/8 to 2/3, respectively. Removing warmup rows alone changes the position-four counts to 7/12 and 2/3 but leaves the altered motion history in place. We use these traces only to diagnose the earlier experiment. The revised harness initializes a separate detector and filter for each clip. A corrected video run is pending.
 
-\begin{table}[!t]
-\caption{Archived Selection Counts with Clock Carryover}
-\label{tab:video}\centering\footnotesize
-\begin{tabular}{lrrrr}
-\toprule Schedule & Opportunities & Gate & Forced & Union\\\midrule
-\SI{3}{\second} & 246 & 36 & 24 & 57\\
-\SI{10}{\second} & 80 & 16 & 17 & 30\\\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Effect of Clip Starts}
-We count a forced check as additional only when the gate rejects the same observation. At \SI{3}{\second}, 14 of 21 additional selections occurred at time zero. At \SI{10}{\second}, all 14 did. The three later checks at the longer interval coincided with gate acceptances. Excluding the first observation of each clip leaves 43/232 selected at \SI{3}{\second} and 16/66 at \SI{10}{\second}. The gate alone accepted at least one observation in only five of 14 clips at each interval. Removing the first row leaves the filter history unchanged, so these counts cannot predict a continuous camera run.
-
-\subsection{Paired Comparison of Background Indexing Policies}
-We matched clips by SHA-256 across schedules and numbered observations from one within each clip. The independent policy checks observations 4, 8, 12, and so on. It accepts a checked observation if pose keypoints are present. The implemented policy additionally requires live selection. We applied both predicates to the same rows without changing the remote selection schedule. Table~\ref{tab:paired} counts eligible observations and clips with at least one such observation.
-
-\begin{table}[!t]
-\caption{Background Indexing Eligibility on the Same Replay Rows}
-\label{tab:paired}\centering\footnotesize
-\begin{tabular}{llrr}
-\toprule Interval & Policy & Candidates & Clips (of 14)\\\midrule
-\SI{3}{\second} & Independent & 25 & 7\\
- & Live selection required & 9 & 4\\
-\SI{10}{\second} & Independent & 7 & 5\\
- & Live selection required & 2 & 1\\\bottomrule
-\end{tabular}
-\end{table}
-
-Live selection excluded 16 of 25 candidates across seven clips at \SI{3}{\second} and five of seven across five clips at \SI{10}{\second}. Because the implemented rule adds a condition, the direction of the difference follows by construction. Its magnitude depends on when poses and selections coincide.
-
-To test sensitivity to counter initialization, we shifted only the first periodic opportunity to positions one, two, three, or four, keeping the stride at four. In that order, the counts with live selection versus independent sampling were 4/25, 8/26, 5/28, and 9/25 at \SI{3}{\second}, and 2/3, 2/8, 3/8, and 2/7 at \SI{10}{\second}. These are alternative alignments of the same data. Restricting the fourth-position comparison to rows outside warmup gives 7/12 and 2/3. This restriction leaves the altered motion history intact. Neither comparison measures event ingestion, duplicate rejection, or storage outcomes.
-
-\subsection{Storage and Cache Regression Contracts}
-\texttt{benchmarks/pipeline-tests.py} extracts the pinned Python modules into a temporary directory and executes the actual ingestion router, SSIM implementation, local Qdrant service, and search-cache code. A deterministic 1024-dimensional encoder and an unavailable-reviewer fallback isolate these contracts from model downloads and provider calls. Table~\ref{tab:contracts} records four passing tests: identical images gave SSIM $=1>0.95$ and left one point; forcing that image created a second point; pruning 2001 points retained 2000 and removed the oldest point and thumbnail; ingestion changed the cache key and the next identical query recomputed its embedding. The preceding warm query reused the cache. Old-version entries remain physically present until eviction; invalidation means they cannot be reused with the new key. Dependency versions and source hashes accompany the output.
-
-\begin{table}[!t]
-\caption{Executed Storage and Cache Regression Contracts}
-\label{tab:contracts}\centering\footnotesize
-\setlength{\tabcolsep}{3pt}\begin{tabular}{L{2.0cm}L{2.4cm}L{1.8cm}c}
-\toprule Contract & Expected & Observed & Result\\\midrule
-Duplicate rejection & Second identical image skipped & SSIM $=1>0.95$; one point retained & Pass\\
-Forced ingestion & Flag overrides duplicate skip & Second point created & Pass\\
-Count-bounded pruning & Index capped at 2000 points & 2001 points pruned to 2000; oldest removed & Pass\\
-Cache invalidation & Ingestion changes cache key & Key changed; next query recomputed & Pass\\\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Exact-Grid Scheduling Analysis}
-Let $\Delta$ denote the analysis interval and $\theta_F$ the strict forced-check threshold, both in seconds. If callbacks occur on an exact grid, the first eligible forced interval is
-\begin{equation}
- T_F=\Delta\left(\left\lfloor \theta_F/\Delta\right\rfloor+1\right).
-\label{eq:forced}
-\end{equation}
-Equation (\ref{eq:forced}) follows from selecting the smallest positive integer multiple of $\Delta$ that is strictly greater than $\theta_F$. It yields \SI{33}{\second} for single-stream mode and \SI{70}{\second} per multi-camera slot. These are ideal-grid derivations, not runtime guarantees.
-
-For a half-open interval $[0,H)$ with an initial forced opportunity at zero, the forced-only count is $\lceil H/T_F\rceil$. The all-opportunities count is $\lceil H/\Delta\rceil$. Table~\ref{tab:schedule} uses $H=3600$ s, assumes that every selected capture succeeds, and excludes retries, callback delays, and gate-selected calls in the forced-only case. Four active multi-camera slots scale the per-slot counts to 1440 all-opportunity calls or 208 forced-only calls in this ideal first hour.
-
-\begin{table}[!t]
-\caption{Calculated First-Hour Request Opportunities On Exact Grids}
-\label{tab:schedule}\centering\footnotesize
-\begin{tabular}{L{3.5cm}rr}
-\toprule Quantity & Single stream & Multi slot\\\midrule
-Analysis interval $\Delta$ (s) & 3 & 10\\
-Strict threshold $\theta_F$ (s) & 30 & 60\\
-Derived interval $T_F$ (s) & 33 & 70\\
-All scheduled opportunities & 1200 & 360\\
-Forced-only opportunities & 110 & 52\\
-Long-run forced rate (per hour) & 109.09 & 51.43\\\bottomrule
-\end{tabular}
-\end{table}
-
-
-Let $G$ be gate-accepted opportunities and $B$ forced opportunities over a fixed schedule. The number selected by their union is
-\begin{equation}
- N_{\mathrm{sel}}=|G\cup B|=|G|+|B|-|G\cap B|.
-\label{eq:union}
-\end{equation}
-The overlap term in (\ref{eq:union}) prevents double counting a forced check that also passes the gate. A pass fraction alone does not determine $N_{\mathrm{sel}}$ unless the temporal overlap is known. In a measured run, logging the gate and forced flags for each opportunity is preferable to estimating their union from averages.
-
-\subsection{Interaction Between Selection and Coverage}
-The every-fourth-opportunity ingestion condition depends on the global opportunity counter, not on the number of accepted frames. Under the exact-grid forced-only assumptions, and assuming nonempty pose hints at all eligible opportunities, the first hour has 28 coverage-eligible opportunities in single-stream mode and 13 in one multi-camera slot. These are opportunities before embedding limits, duplicate rejection, or write errors; they are not stored-image counts.
-
-\subsection{Published Comparison Context}\label{sec:published}
-Table~\ref{tab:external} places the executed filter result beside primary-source video-analytics findings. The published systems optimize distinct tasks: NoScope and BlazeIt accelerate video queries, Focus trades ingestion cost against later query latency, and Reducto filters frames near cameras while maintaining its specified query accuracy. The comparison identifies relevant experimental baselines and the task boundary for each number.
-
-\begin{table*}[!t]
-\caption{Primary-Source Comparison Context}
-\label{tab:external}\centering\footnotesize
-\begin{tabular}{L{2.4cm}L{5.3cm}L{6.5cm}}
-\toprule Source & Reported result and locator & Evaluated task\\\midrule
-NoScope \cite{noscope} & 265--15,500 times real-time throughput; within 1--5\% of reference-network accuracy (abstract, p.~1586) & Specialized binary object-presence queries on fixed-angle video\\
-BlazeIt \cite{blazeit} & Up to 83$\times$ faster than the next-best method for limit queries (Sec.~9, p.~539) & Declarative aggregation and limit queries over video\\
-Focus \cite{focus} & 48$\times$ cheaper ingestion than expensive CNNs; 125$\times$ lower query latency than NoScope (abstract, p.~269) & Approximate index for later object-class queries on commercial video\\
-Reducto \cite{reducto} & 51--97\% of frames filtered while meeting specified query accuracy targets (abstract, p.~359) & Camera-side filtering for tagging, counting, and bounding-box queries\\
-BlazeFace \cite{blazeface} & 200--1000+ frames/s on flagship devices (abstract, p.~1) & Face detection on mobile graphics processors\\
-MoveNet \cite{movenet} & 17 keypoints; 30+ frames/s (tutorial introduction) & Pose estimation on modern desktops, laptops, and phones\\
-UCF-Crime \cite{sultani} & 1900 videos; \SI{128}{\hour}; 13 anomalies (abstract, p.~6479) & Dataset specification for long surveillance-video anomaly evaluation\\
-DRISHTI AI (this work) & 0, 1, and 119 accepted of 120 opportunities; \SIrange{110.494}{112.042}{\milli\second} per 120 filter calls (Table~\ref{tab:fixture}) & Executed deterministic filter fixtures on the pinned implementation\\\bottomrule
-\end{tabular}
-\end{table*}
-
-\subsection{Remote Token Usage and Cost Boundary}
-For request $j$, let $I_j$, $I_{c,j}$, and $O_j$ be uncached input, cached input, and output tokens. Let $p_i$, $p_c$, and $p_o$ be their prices per million tokens. The remote charge is
-\begin{equation}
- C_{\mathrm{remote}}=10^{-6}\sum_j
- (p_iI_j+p_cI_{c,j}+p_oO_j).
-\label{eq:tokens}
-\end{equation}
-In (\ref{eq:tokens}), image-equivalent tokens must be included in the reported input usage. An output-token cap is not the number of tokens actually returned. Likewise, repeated prompts do not justify assuming a cache discount unless the provider reports cached usage.
-
-Image accounting is model-specific: official documentation assigns 85 base tokens to a low-detail \texttt{gpt-4o} image and 2833 to a low-detail \texttt{gpt-4o-mini} image~\cite{visiontokens}. We also exercised the pinned \texttt{detectEvents} action with a procedural 128-by-128 image, no pose hints, and no camera footage. Two requests per model used the action's real prompt, tool schema, low-detail setting, and 300-token output cap. Table~\ref{tab:usage} gives the returned usage. The second \texttt{gpt-4o-mini} response reported 3072 cached input tokens; the other three reported none. All four returned a tool call. These four requests are a token-accounting probe, not an event-quality or provider-billing study.
-
-\begin{table}[!t]
-\caption{Observed Usage for Procedural-Image Requests}
-\label{tab:usage}\centering\footnotesize
-\begin{tabular}{lrrrl}
-\toprule Model & Input & Output & Cached input & Calls\\\midrule
-\texttt{gpt-4o} & 411 & 40 & 0 & 2\\
-\texttt{gpt-4o-mini} & 3159 & 41 & 0/3072 & 2\\\bottomrule
-\end{tabular}
-\end{table}
-
-The dated October 2024 tariff lists uncached input/output prices per million tokens of US\$2.50/US\$10.00 for \texttt{gpt-4o-2024-08-06} and US\$0.15/US\$0.60 for \texttt{gpt-4o-mini-2024-07-18}~\cite{historicalpricing}. Applied to the first uncached request of each model, the observed token totals imply US\$0.001428 and US\$0.00049845, respectively, \emph{under that historical tariff}. This comparison includes prompt and output tokens, unlike an image-only comparison; it is not a current bill or a model-quality result. The second mini request needs the tariff's cached-input term and the provider's billing record for a charge claim.
-
-\begin{table}[!t]
-\caption{Modeled Image-Only and Marginal Electricity Cost per Camera-Hour}
-\label{tab:cost}\centering\footnotesize
-\setlength{\tabcolsep}{3pt}\begin{tabular}{L{2.6cm}rr}
-\toprule Configuration & Floor (110/h) & Ceiling (1200/h)\\\midrule
-Hosted \texttt{gpt-4o}, image only & US\$0.0234 & US\$0.2550\\
-Hosted \texttt{gpt-4o-mini}, image only & US\$0.0467 & US\$0.5099\\
-Local model, electricity & US\$0.0021 & US\$0.0225\\\bottomrule
-\end{tabular}
-\end{table}
-
-The bounds use the single-stream ideal grid and assume a call for every selected opportunity; actual gate and forced-check overlap determines the count. The local row assumes an incremental \SI{150}{\watt} for \SI{3}{\second} per call, giving \SI{0.125}{\watthour} and US\$0.00001875 at US\$0.15 per \si{\kwh}. This is a proposed-model scenario, not a measured checkpoint or a complete operating cost. The filter fixture with 119 acceptances out of 120 demonstrates why the forced-only count cannot be treated as a cap.
-
-The image-only bounds in Table~\ref{tab:cost} exclude the measured prompt and output terms and therefore sit below the full-request example above. Cached tokens, retries, and model-specific output enter~\eqref{eq:tokens} separately. The local scenario additionally excludes idle draw, hardware amortization, storage, and maintenance; its row represents marginal electricity under assumed power and service time. The model rows have no matched event-quality measurement.
-
-\subsection{Capacity, Retention, and Energy Bounds}
-For $N_{\mathrm{cam}}$ cameras, selected-call rate $f_\ell$ per camera, and mean serial service time $t_\ell$, utilization is $U_\ell=N_{\mathrm{cam}}f_\ell t_\ell$. A value below one is necessary to keep pace in this simplified model; decoding, embedding, retries, and tail latency add work. Assuming \SI{3}{\second} per proposed local-model call gives about 9\% utilization at 110 calls per hour and 100\% at 1200 calls per hour for one stream. Four \SI{10}{\second} slots at 360 calls per hour each imply 120\%, before shared embedding. These are capacity sensitivities, not measured model service times.
-
-A 2000-point index with 1024 float32 vector values has 8,192,000 bytes of vector payload, excluding thumbnails, metadata, and index overhead. At a successful storage rate $r_s$ images per hour, its approximate count-limited history is $2000/r_s$ hours. Local electrical energy over $T$ seconds is
-\begin{equation}
- E_{\mathrm{local}}=\frac{1}{3.6\times10^6}\int_0^T P(t)\,dt\quad\text{(kWh)}.
-\label{eq:energy}
-\end{equation}
-Here $P(t)$ is wall power in watts. No wall trace was recorded; the local cost row in Table~\ref{tab:cost} assumes incremental \SI{150}{\watt} and \SI{3}{\second} per call, excluding idle power and equipment.
-
-\section{Evaluation Requirements}
-\label{sec:protocol}
-The component results leave three operational questions. A labeled, permissioned continuous-video study must record event onset and offset, ordinary sitting and crouching negatives, and the exact camera schedule to estimate event recall, false alerts per camera-hour, and onset-to-received-alert latency. Every missed event remains in the denominator. A frozen image index with independent query relevance judgments is needed to separate missing evidence from ranking errors and to measure precision@$K$ and recall@$K$. Those outcomes cannot be inferred from the selected-frame fraction.
-
-A matched resource run must log model identifiers, token usage, cache and retries, provider charges, and local wall power over the same camera-hour workload. Whole-system energy is the integral of measured power in~\eqref{eq:energy}; the assumed constant-load examples above are sensitivity calculations. Until those observations exist, no full-system cost, retrieval-quality, or alert-delivery advantage is claimed. The released harness and per-opportunity counters permit a reviewer with controlled access to the pinned source and clips to inspect the component replay using the archived harness; the private product source and footage cannot be independently reconstructed from hashes alone.
+\subsection{Downstream Contract Tests}
+We also exercised the pinned ingestion and search code with a deterministic encoder, a local vector store and no remote reviewer. Four checks passed. An identical image was skipped, forced ingestion stored a second copy, a new index entry invalidated the prior query cache key, and pruning 2001 entries retained 2000 while removing the oldest point and thumbnail. These tests establish why a candidate count alone cannot describe the final index.
