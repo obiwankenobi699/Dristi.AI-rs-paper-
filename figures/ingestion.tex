@@ -1,15 +1,15 @@
 \begin{figure}[!t]\centering
 \begin{tikzpicture}[x=1cm,y=1cm,
-  step/.style={box,text width=3.6cm,minimum height=9mm},
+  ingeststep/.style={box,text width=3.6cm,minimum height=9mm},
   exitbox/.style={box,text width=2cm,minimum height=9mm}]
-\node[step] (in) at (0,0) {Embed image and prepare\\thumbnail and hash};
-\node[step] (dup) at (0,-1.8) {Ordinary request and\\SSIM $>0.95$?};
+\node[ingeststep] (in) at (0,0) {Embed image and prepare\\thumbnail and hash};
+\node[ingeststep] (dup) at (0,-1.8) {Ordinary request and\\SSIM $>0.95$?};
 \node[exitbox] (skip) at (4.15,-1.8) {Skip duplicate};
-\node[step] (write) at (0,-3.3) {Write thumbnail and\\upsert vector};
-\node[step] (ok) at (0,-4.8) {Both writes successful?};
+\node[ingeststep] (write) at (0,-3.3) {Write thumbnail and\\upsert vector};
+\node[ingeststep] (ok) at (0,-4.8) {Both writes successful?};
 \node[exitbox] (fail) at (4.15,-4.8) {Attempt cleanup\\and return error};
-\node[step] (ref) at (0,-6.3) {Update camera reference};
-\node[step] (out) at (0,-8) {Prune index and return};
+\node[ingeststep] (ref) at (0,-6.3) {Update camera reference};
+\node[ingeststep] (out) at (0,-8) {Prune index and return};
 \draw[flow] (in.south) -- (dup.north);
 \draw[flow] (dup.east) -- node[lab,above]{yes} (skip.west);
 \draw[flow] (dup.south) -- node[lab,left]{no} (write.north);
